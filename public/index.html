@@ -302,6 +302,106 @@ body.dark #editBar { background: #2a2410; border-top-color: #4a3f16; }
 body.dark .msg .poll-opt { background: rgba(255,255,255,.07); border-color: rgba(255,255,255,.12); }
 body.dark .msg .lazyph { background: rgba(255,255,255,.07); color: #9a9aa3; }
 body.dark .unread-line { background: #3a1414; color: #f87171; }
+/* ===== Discord 风格改版：大厅卡片 + 扁平消息 + 右侧成员栏 ===== */
+#messages { background-image: none; }
+#topicBar { display: none; align-items: center; gap: 6px; padding: 7px 16px; font-size: 13px; color: #5c6067; background: #f2f3f5; border-bottom: 1px solid #e3e5e8; }
+body.dark #topicBar { background: #2b2d31; color: #949ba4; border-bottom-color: #232428; }
+/* 扁平消息（Discord 式：头像左，名字+时间在上，正文在下，无气泡） */
+.msg { display: flex; gap: 10px; max-width: 100%; padding: 2px 0; }
+.msg .msgleft { flex: none; width: 40px; padding-top: 2px; }
+.msg .msgleft .avatar { width: 40px; height: 40px; font-size: 20px; margin: 0; }
+.msg .msgmain { flex: 1; min-width: 0; }
+.msg .meta { margin-bottom: 2px; }
+.msg .bubble { background: transparent; box-shadow: none; padding: 0; border-radius: 0; max-width: none; }
+.msg.mine { align-self: stretch; }
+.msg.mine .meta { flex-direction: row; }
+.msg.mine .bubble { background: transparent; color: inherit; }
+.msg.mine .bubble a { color: #2c6bed; }
+.msg.mine .copybtn { color: #757575; border-color: #d9d9d9; }
+.msg.mine .filecard a { color: #2c6bed; border-color: #d9d9d9; }
+.msg.mine .mentionline { color: #2c6bed; }
+.msg.mine .mention { color: #2c6bed; }
+.msg.grouped { margin-top: -6px; }
+.msg.grouped .msgleft { visibility: hidden; }
+body.dark .msg .bubble { background: transparent; box-shadow: none; }
+body.dark .msg.mine .bubble { background: transparent; color: #dbdee1; }
+body.dark .msg.mine .bubble a { color: #8ea2f2; }
+/* 右侧成员栏（桌面端） */
+#memberBar { display: none; width: 240px; flex: none; background: #f2f3f5; border-left: 1px solid #e3e5e8; flex-direction: column; overflow-y: auto; }
+#memberBar h3 { font-size: 12px; color: #5c6067; padding: 16px 16px 8px; font-weight: 600; }
+#memberBar .mb-member { display: flex; align-items: center; gap: 8px; padding: 5px 16px; font-size: 14px; color: #1b1b1b; }
+#memberBar .mb-member .avatar { width: 28px; height: 28px; font-size: 15px; margin: 0; }
+#memberBar .mb-role { font-size: 11px; color: #949ba4; margin-left: auto; }
+body.dark #memberBar { background: #2b2d31; border-left-color: #1e1f22; }
+body.dark #memberBar h3 { color: #949ba4; }
+body.dark #memberBar .mb-member { color: #dbdee1; }
+@media (min-width: 1024px) { #memberBar { display: flex; } }
+/* 大厅（入口页）：卡片网格 */
+#join { background: #f2f3f5; }
+#join .card { width: min(94vw, 880px); max-height: 92vh; overflow-y: auto; border-radius: 20px; }
+#lobbyTop { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+#lobbyTop h2 { text-align: left; }
+#lobbyTop .lobby-actions { display: flex; gap: 8px; }
+#lobbyTop .lobby-actions button { background: #f0f0f0; border: none; color: #3c3c3c; border-radius: 999px; padding: 6px 14px; font-size: 13px; cursor: pointer; }
+#lobbySub { font-size: 13px; color: #757575; }
+#lobbySearch { width: 100%; background: #f7f7f7; border: 1px solid #e6e6e6; color: #1b1b1b; border-radius: 12px; padding: 10px 13px; font-size: 14px; outline: none; }
+#lobbyList { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; }
+.roomcard { background: #ffffff; border: 1px solid #e6e6e6; border-radius: 16px; padding: 16px; cursor: pointer; transition: transform .12s, border-color .12s, box-shadow .12s; display: flex; flex-direction: column; gap: 8px; min-height: 132px; }
+.roomcard:hover { transform: translateY(-2px); border-color: #5865f2; box-shadow: 0 8px 24px rgba(0,0,0,.12); }
+.rc-top { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.rc-ava { width: 44px; height: 44px; border-radius: 12px; background: #5865f2; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 700; flex: none; }
+.rc-name { font-size: 17px; font-weight: 700; color: #1b1b1b; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rc-desc { font-size: 13px; color: #757575; line-height: 1.5; flex: 1; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 39px; }
+.rc-foot { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: #9a9a9a; }
+.rc-enter { color: #5865f2; font-weight: 600; }
+.rc-key { background: none; border: none; cursor: pointer; font-size: 15px; padding: 2px 6px; border-radius: 8px; }
+.rc-key:hover { background: rgba(0,0,0,.06); }
+/* 加锁房密码弹窗 */
+#roomPwModal { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; z-index: 30; background: rgba(0,0,0,.55); }
+#roomPwModal .card { background: #ffffff; border: 1px solid #ececec; border-radius: 16px; padding: 24px; width: min(92vw, 340px); display: flex; flex-direction: column; gap: 12px; box-shadow: 0 12px 40px rgba(0,0,0,.25); }
+#roomPwModal h2 { font-size: 18px; text-align: center; }
+#roomPwModal label { font-size: 13px; color: #757575; }
+#roomPwModal input { width: 100%; background: #f7f7f7; border: 1px solid #e6e6e6; color: #1b1b1b; border-radius: 12px; padding: 11px 13px; font-size: 15px; margin-top: 4px; outline: none; }
+#roomPwModal input:focus { border-color: #5865f2; }
+#roomPwErr { color: #dc2626; font-size: 13px; min-height: 16px; text-align: center; }
+.pw-actions { display: flex; gap: 8px; }
+.pw-actions button { flex: 1; border: none; border-radius: 999px; padding: 12px; font-size: 15px; cursor: pointer; }
+#roomPwGo { background: #5865f2; color: #fff; }
+#roomPwCancel { background: #f0f0f0; color: #3c3c3c; }
+/* Discord 深色配色 */
+body.dark { background: #313338; color: #dbdee1; }
+body.dark header { background: #313338; border-bottom-color: #232428; }
+body.dark #sidebar { background: #2b2d31; border-right-color: #1e1f22; }
+body.dark #sideSearch { background: #1e1f22; color: #dbdee1; }
+body.dark #sideRefresh { background: #1e1f22; color: #dbdee1; }
+body.dark .side-room:hover { background: #35373c; }
+body.dark .side-room.active { background: #404249; }
+body.dark .side-room .ava { background: transparent; color: #949ba4; border-radius: 0; width: 24px; height: 24px; font-size: 18px; }
+body.dark .side-room .nm { color: #dbdee1; }
+body.dark .side-room .sub { color: #949ba4; }
+body.dark #messages { background-image: none; background: #313338; }
+body.dark #inputbar { background: #313338; }
+body.dark #text { background: #383a40; color: #dbdee1; }
+body.dark #typingBar { background: transparent; color: #949ba4; }
+body.dark .system, body.dark .dateline { background: rgba(255,255,255,.08); color: #b5bac1; }
+body.dark #send, body.dark #sideNew, body.dark #joinBtn, body.dark #siteLoginBtn, body.dark #pollSend { background: #5865f2; }
+body.dark #join { background: #313338; }
+body.dark #join .card, body.dark #siteLogin .card { background: #2b2d31; border-color: #1e1f22; color: #dbdee1; }
+body.dark #join input, body.dark #siteLogin input { background: #1e1f22; border-color: #1e1f22; color: #dbdee1; }
+body.dark #join label, body.dark #siteLogin label { color: #b5bac1; }
+body.dark #lobbyTop .lobby-actions button { background: #383a40; color: #dbdee1; }
+body.dark #lobbySub { color: #b5bac1; }
+body.dark #lobbySearch { background: #1e1f22; border-color: #1e1f22; color: #dbdee1; }
+body.dark .roomcard { background: #2b2d31; border-color: #232428; }
+body.dark .roomcard:hover { border-color: #5865f2; box-shadow: 0 8px 24px rgba(0,0,0,.4); }
+body.dark .rc-name { color: #f2f3f5; }
+body.dark .rc-desc { color: #b5bac1; }
+body.dark .rc-foot { color: #949ba4; }
+body.dark #roomPwModal .card { background: #2b2d31; border-color: #1e1f22; color: #dbdee1; }
+body.dark #roomPwModal input { background: #1e1f22; border-color: #1e1f22; color: #dbdee1; }
+body.dark #roomPwCancel { background: #383a40; color: #dbdee1; }
+body.dark #ownerBtn, body.dark #lobbyOwnerBtn { background: #383a40; color: #dbdee1; }
+#ownerBtn { background: #f0f0f0; border: none; color: #3c3c3c; border-radius: 999px; padding: 5px 12px; font-size: 13px; cursor: pointer; margin-left: 8px; }
 </style>
 </head>
 <body>
@@ -317,8 +417,9 @@ body.dark .unread-line { background: #3a1414; color: #f87171; }
 <div id="main">
 <header>
   <button id="menuBtn" title="房间列表">☰</button><h1 id="title">实时聊天室</h1>
-  <span id="online">在线 <b id="count">0</b> 人 <span id="status"></span><button id="inviteBtn" style="display:none">🔗 邀请</button><button id="adminBtn" style="display:none">⚙️ 管理</button><button id="searchBtn" title="搜索消息">🔍</button><button id="exportBtn" title="导出聊天记录">⬇️</button><button id="fontBtn" title="字体大小">A</button><button id="themeBtn" title="深色/浅色">🌙</button><button id="leave">退出房间</button></span>
+  <span id="online">在线 <b id="count">0</b> 人 <span id="status"></span><button id="inviteBtn" style="display:none">🔗 邀请</button><button id="adminBtn" style="display:none">⚙️ 管理</button><button id="searchBtn" title="搜索消息">🔍</button><button id="exportBtn" title="导出聊天记录">⬇️</button><button id="fontBtn" title="字体大小">A</button><button id="themeBtn" title="深色/浅色">🌙</button><button id="ownerBtn" title="站长登录（管理房间用）">🛡️ 站长</button><button id="leave">← 房间列表</button></span>
 </header>
+<div id="topicBar"></div>
 <div id="pinnedBar"><span>📌</span><span class="txt" id="pinnedText"></span><button id="unpinBtn" style="display:none">取消置顶</button></div>
 <div id="announceBar"><span>📢</span><span class="txt" id="announceLatest"></span><button id="announceAllBtn">全部公告</button></div>
 <div id="announcePanel"></div>
@@ -374,25 +475,42 @@ body.dark .unread-line { background: #3a1414; color: #f87171; }
   <button id="send">发送</button>
 </div>
 </div>
+<aside id="memberBar"><h3>在线成员 — <span id="memberBarCount">0</span></h3><div id="memberBarList"></div></aside>
 <div id="siteLogin">
   <div class="card">
-    <h2>站点登录</h2>
+    <h2>站长登录</h2>
     <div>
-      <label>站点密码</label>
-      <input id="sitePassword" type="password" placeholder="输入站长设置的密码">
+      <label>站长密码</label>
+      <input id="sitePassword" type="password" placeholder="输入站长密码">
     </div>
-    <button id="siteLoginBtn">进入</button>
+    <button id="siteLoginBtn">登录</button>
     <button id="siteCancel" type="button" style="display:none;background:transparent;color:var(--muted);border:1px solid var(--border);border-radius:999px;padding:10px;font-size:14px;cursor:pointer;margin-top:8px;width:100%">取消，回到当前房间</button>
     <div id="siteErr"></div>
-    <div class="tip">这个聊天站设了访问密码，没有密码无法进入任何房间。</div>
+    <div class="tip">站长密码只用于管理房间（比如忘记房间密码时重置）。看房间列表、进公开房间都不需要密码。</div>
+  </div>
+</div>
+<div id="roomPwModal">
+  <div class="card">
+    <h2 id="roomPwTitle">进入房间</h2>
+    <div>
+      <label>房间密码</label>
+      <input id="roomPwInput" type="password" maxlength="30" placeholder="输入房间密码">
+    </div>
+    <div id="roomPwErr"></div>
+    <div class="pw-actions"><button id="roomPwGo" type="button">进入</button><button id="roomPwCancel" type="button">取消</button></div>
   </div>
 </div>
 <div id="join">
   <div class="card">
-    <h2>进入聊天室</h2>
+    <div id="lobbyTop"><h2>💬 聊天室</h2><div class="lobby-actions"><button id="lobbyThemeBtn" type="button" title="深色/浅色">🌙</button><button id="lobbyOwnerBtn" type="button" title="站长登录（管理房间用）">🛡️ 站长登录</button></div></div>
+    <div id="lobbySub">先选个房间进去聊，不用注册、不用密码。公开房点卡直接进，加锁房点进去再输房间密码。</div>
     <div>
       <label>房间名（名字唯一，先建先得）</label>
       <input id="room" maxlength="20" placeholder="比如：朋友群">
+    </div>
+    <div>
+      <label>房间介绍（新建时填写，会显示在房间卡片上）</label>
+      <input id="roomDesc" maxlength="100" placeholder="比如：聊电影、聊股票的地方">
     </div>
     <div>
       <label>房间密码（新建可留空 = 不加锁）</label>
@@ -411,14 +529,15 @@ body.dark .unread-line { background: #3a1414; color: #f87171; }
     </div>
     <div id="avatarPanel"></div>
     <input type="file" id="avatarInput" accept="image/*" style="display:none">
-    <button id="joinBtn">进入房间</button>
+    <button id="joinBtn">创建并进入</button>
     <button id="joinCancel" type="button" style="display:none">取消，回到当前房间</button>
     <div id="joinErr"></div>
     <div id="lobby">
       <div class="lobby-head"><span>房间列表</span><button id="lobbyRefresh" type="button">刷新</button></div>
+      <input id="lobbySearch" maxlength="20" placeholder="🔍 搜索房间…">
       <div id="lobbyList"><span class="lobby-empty">暂无房间</span></div>
     </div>
-    <div class="tip">房间不存在会自动创建，创建者就是房主，密码就是这间房的锁；房间已存在则要输对密码才能进。人走光后房间会保留一段时间（默认 7 天，房主可改），名字不会立刻释放。</div>
+    <div class="tip">房间不存在会自动创建，创建者就是房主，密码就是这间房的锁；房间已存在则要输对密码才能进。人走光后房间会保留一段时间（默认 7 天，房主可改），名字不会立刻释放。每个浏览器就是一个独立用户，昵称和头像只存在你自己的浏览器里。</div>
   </div>
 </div>
 <div id="lightbox"><button id="lightboxClose" title="关闭">✕</button><img id="lightboxImg" alt="大图"><div id="zoomBar"><button id="zoomOut" title="缩小">－</button><button id="zoomReset" title="还原">100%</button><button id="zoomIn" title="放大">＋</button></div></div>
@@ -886,7 +1005,7 @@ function addMsg(m) {
   var body = buildBody(m) + reactionsHtml(m.reactions);
   var delBtn = (isAdmin && m.id) ? '<button class="del" title="删除这条">✕删除</button>' : '';
   var actBtns = m.id ? '<button class="actbtn reply" title="引用回复">回复</button><button class="actbtn react" title="表情回应">😊</button>' + (m.name === myName && m.type === 'msg' ? '<button class="actbtn edit" title="编辑这条">编辑</button>' : '') + (isAdmin ? '<button class="actbtn pin" title="置顶这条">置顶</button>' : '') : '';
-  div.innerHTML = '<div class="meta">' + avatarHtml(m.name, m.avatar) + esc(m.name) + (m.fromAgent ? ' 🤖' : '') + ' · ' + esc(m.time) + actBtns + delBtn + '</div>' + body;
+  div.innerHTML = '<div class="msgleft">' + avatarHtml(m.name, m.avatar) + '</div><div class="msgmain"><div class="meta">' + esc(m.name) + (m.fromAgent ? ' 🤖' : '') + ' · ' + esc(m.time) + actBtns + delBtn + '</div>' + body + '</div>';
   bindMedia(div, m);
   var del = div.querySelector('.del');
   if (del) del.addEventListener('click', function () {
@@ -904,7 +1023,7 @@ function addMsg(m) {
   });
   var q = div.querySelector('.quote');
   if (q) q.addEventListener('click', function () { scrollToMsg(q.getAttribute('data-qid')); });
-  var av = div.querySelector('.meta .avatar');
+  var av = div.querySelector('.msgleft .avatar');
   if (av && m.name !== myName) {
     av.style.cursor = 'pointer';
     av.title = '点头像@他';
@@ -1018,6 +1137,23 @@ function renderMembers(list) {
     }
     memberListEl.appendChild(span);
   });
+  // 右侧成员栏（Discord 式在线成员列表）
+  var mb = document.getElementById('memberBarList');
+  if (mb) {
+    mb.innerHTML = '';
+    list.forEach(function (mem) {
+      var d = document.createElement('div');
+      d.className = 'mb-member';
+      d.innerHTML = avatarHtml(mem.name, mem.avatar);
+      d.appendChild(document.createTextNode(mem.name + (mem.agent ? ' 🤖' : '')));
+      var role = document.createElement('span');
+      role.className = 'mb-role';
+      role.textContent = mem.owner ? '房主' : mem.admin ? '管理员' : '';
+      d.appendChild(role);
+      mb.appendChild(d);
+    });
+    document.getElementById('memberBarCount').textContent = list.length;
+  }
 }
 
 function applyRole() {
@@ -1057,12 +1193,18 @@ function applySettings() {
     textInput.disabled = !settings.allowText;
     document.getElementById('send').disabled = !settings.allowText;
   }
+  var tb = document.getElementById('topicBar');
+  if (tb) {
+    if (settings.desc) { tb.style.display = 'flex'; tb.textContent = '📌 ' + settings.desc; }
+    else tb.style.display = 'none';
+  }
 }
 
 function sendJoin() {
   var target = pendingRoom || myRoom;
   var token = localStorage.getItem('chat_owner_' + target) || '';
-  ws.send(JSON.stringify({ type: 'join', room: target, password: myPassword, name: myName, avatar: myAvatar, ownerToken: token, encrypted: document.getElementById('encRoom').checked }));
+  var descEl = document.getElementById('roomDesc');
+  ws.send(JSON.stringify({ type: 'join', room: target, password: myPassword, name: myName, avatar: myAvatar, ownerToken: token, encrypted: document.getElementById('encRoom').checked, desc: descEl ? descEl.value.trim() : '' }));
 }
 
 function afterAuth() {
@@ -1122,28 +1264,48 @@ function connect() {
     var m = JSON.parse(ev.data);
     if (m.type === 'hello') {
       needAuth = !!m.needAuth;
-      if (!needAuth) {
+      if (inviteParam && roomParam) {
+        // 邀请链接：先验邀请，验过自动进房
+        ws.send(JSON.stringify({ type: 'auth-invite', room: roomParam, token: inviteParam }));
+      } else if (!needAuth) {
+        // 入口改版：不再要求站长密码，直接拉房间列表
         authed = true;
         afterAuth();
       } else {
+        // 兼容旧版服务端（不应再出现）：用存过的站长密码自动登录
         var savedPw = localStorage.getItem('chat_site_pw');
-        if (savedPw) ws.send(JSON.stringify({ type: 'auth', password: savedPw }));
-        else if (inviteParam && roomParam) ws.send(JSON.stringify({ type: 'auth-invite', room: roomParam, token: inviteParam }));
+        if (savedPw) ws.send(JSON.stringify({ type: 'owner-auth', password: savedPw }));
         else siteLoginEl.style.display = 'flex';
       }
     } else if (m.type === 'auth-ok') {
       authed = true;
+      if (m.siteOwner) { siteOwner = true; updateOwnerBtns(); requestRooms(); }
       siteLoginEl.style.display = 'none';
       siteErrEl.textContent = '';
       if (wantRoom && joined) { roomInput.value = wantRoom; wantRoom = ''; doJoin(); }
       else if (inviteParam && !joined) doJoin();
       else afterAuth();
     } else if (m.type === 'auth-error') {
+      if (inviteParam) {
+        // 邀请链接失效：不拦路，清掉邀请参数，正常进大厅
+        inviteParam = '';
+        joinErrEl.textContent = '邀请链接无效，请从房间列表直接进房';
+        authed = true;
+        afterAuth();
+        return;
+      }
       localStorage.removeItem('chat_site_pw');
       siteLoginEl.style.display = 'flex';
       siteErrEl.textContent = m.message;
     } else if (m.type === 'error') {
       setJoinBusy(false);
+      if (m.message.indexOf('密码') >= 0 && pwModalFor) {
+        // 从加锁房密码弹窗进房失败：错误显示在弹窗里，不跳回大厅
+        document.getElementById('roomPwErr').textContent = m.message;
+        document.getElementById('roomPwInput').focus();
+        pendingRoom = '';
+        return;
+      }
       if (m.message.indexOf('邀请链接') >= 0) wantRoom = pendingRoom;
       pendingRoom = '';
       joinErrEl.textContent = m.message;
@@ -1224,6 +1386,8 @@ function connect() {
         : Promise.resolve(null);
       setJoinBusy(false);
       joinEl.style.display = 'none';
+      document.getElementById('roomPwModal').style.display = 'none';
+      pwModalFor = '';
       titleEl.textContent = m.room + (m.encrypted ? ' 🔒' : '') + ' · 聊天室';
       requestSideRooms();
       rememberRoom(m.room);
@@ -1344,7 +1508,7 @@ function connect() {
       }
       var lobbyRooms = sideRooms.slice();
       recentRooms().forEach(function (n) {
-        if (!lobbyRooms.some(function (r) { return r.name === n; })) lobbyRooms.push({ name: n, count: 0, locked: false });
+        if (!lobbyRooms.some(function (r) { return r.name === n; })) lobbyRooms.push({ name: n, desc: '', count: 0, locked: false, recent: true });
       });
       renderLobby(lobbyRooms);
       renderSidebar();
@@ -1387,7 +1551,7 @@ document.addEventListener('visibilitychange', function () {
 function setJoinBusy(busy) {
   var b = document.getElementById('joinBtn');
   b.disabled = busy;
-  b.textContent = busy ? '连接中…' : '进入房间';
+  b.textContent = busy ? '连接中…' : '创建并进入';
 }
 function doJoin() {
   pendingRoom = roomInput.value.trim();
@@ -1613,12 +1777,41 @@ textInput.addEventListener('paste', function (e) {
 passwordInput.addEventListener('keydown', function (e) {
   if (e.key === 'Enter') doJoin();
 });
+var pwModalFor = '';
 function doSiteLogin() {
   var pw = sitePasswordInput.value;
-  if (!pw) { siteErrEl.textContent = '请输入站点密码'; return; }
+  if (!pw) { siteErrEl.textContent = '请输入站长密码'; return; }
   localStorage.setItem('chat_site_pw', pw);
-  if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: 'auth', password: pw }));
+  if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: 'owner-auth', password: pw }));
   else { siteErrEl.textContent = '正在连接服务器，请稍候…'; connect(); }
+}
+function updateOwnerBtns() {
+  // 站长登录后：两个「站长」按钮变已登录态，不再重复弹登录框
+  ['ownerBtn', 'lobbyOwnerBtn'].forEach(function (id) {
+    var b = document.getElementById(id);
+    if (!b) return;
+    if (siteOwner) { b.textContent = '🛡️ 站长 ✓'; b.disabled = true; }
+    else { b.textContent = id === 'ownerBtn' ? '🛡️ 站长' : '🛡️ 站长登录'; b.disabled = false; }
+  });
+}
+function openSiteLogin() {
+  siteLoginEl.style.display = 'flex';
+  document.getElementById('siteCancel').style.display = joined ? 'block' : 'none';
+  sitePasswordInput.focus();
+}
+function openRoomPw(name) {
+  pwModalFor = name;
+  document.getElementById('roomPwTitle').textContent = '进入「' + name + '」';
+  document.getElementById('roomPwInput').value = '';
+  document.getElementById('roomPwErr').textContent = '';
+  document.getElementById('roomPwModal').style.display = 'flex';
+  document.getElementById('roomPwInput').focus();
+}
+function submitRoomPw() {
+  if (!pwModalFor) return;
+  roomInput.value = pwModalFor;
+  passwordInput.value = document.getElementById('roomPwInput').value;
+  doJoin();
 }
 document.getElementById('siteLoginBtn').addEventListener('click', doSiteLogin);
 document.getElementById('siteCancel').addEventListener('click', function () {
@@ -1628,6 +1821,17 @@ document.getElementById('siteCancel').addEventListener('click', function () {
 sitePasswordInput.addEventListener('keydown', function (e) {
   if (e.key === 'Enter') doSiteLogin();
 });
+document.getElementById('ownerBtn').addEventListener('click', function () { if (!siteOwner) openSiteLogin(); });
+document.getElementById('lobbyOwnerBtn').addEventListener('click', function () { if (!siteOwner) openSiteLogin(); });
+document.getElementById('roomPwGo').addEventListener('click', submitRoomPw);
+document.getElementById('roomPwCancel').addEventListener('click', function () {
+  document.getElementById('roomPwModal').style.display = 'none';
+  pwModalFor = '';
+});
+document.getElementById('roomPwInput').addEventListener('keydown', function (e) {
+  if (e.key === 'Enter') submitRoomPw();
+});
+document.getElementById('lobbySearch').addEventListener('input', function () { renderLobby(lobbyRoomsCache); });
 function msgSummary(m) {
   if (m.type === 'img') return '[图片]';
   if (m.type === 'sticker') return '[表情]';
@@ -1851,27 +2055,40 @@ function resetRoomPw(name, encrypted) {
   if (pw === null) return;
   ws.send(JSON.stringify({ type: 'resetRoomPassword', room: name, password: pw }));
 }
+var lobbyRoomsCache = [];
 function renderLobby(rooms) {
+  lobbyRoomsCache = rooms || [];
   var el = document.getElementById('lobbyList');
   el.innerHTML = '';
-  if (!rooms.length) {
-    el.innerHTML = '<span class="lobby-empty">暂无房间</span>';
+  var kw = (document.getElementById('lobbySearch').value || '').trim().toLowerCase();
+  var list = lobbyRoomsCache.filter(function (r) {
+    if (!kw) return true;
+    return r.name.toLowerCase().indexOf(kw) >= 0 || (r.desc || '').toLowerCase().indexOf(kw) >= 0;
+  });
+  if (!list.length) {
+    el.innerHTML = '<span class="lobby-empty">' + (kw ? '没有匹配的房间' : '暂无房间') + '</span>';
     return;
   }
-  rooms.forEach(function (r) {
-    var b = document.createElement('button');
-    b.type = 'button';
-    b.textContent = r.name + '（' + r.count + '人）' + (r.encrypted ? ' 🔐' : r.locked ? ' 🔒' : '');
-    b.addEventListener('click', function () { switchToRoom(r.name, r.locked); });
-    el.appendChild(b);
-    if (siteOwner) { // 站长：每个房间旁加重置密码按钮
+  list.forEach(function (r) {
+    var card = document.createElement('div');
+    card.className = 'roomcard';
+    var badge = r.encrypted ? '🔐 加密' : r.locked ? '🔒 加锁' : '公开';
+    var desc = r.desc || (r.recent ? '你最近去过这间房' : '点卡片直接进房聊天');
+    card.innerHTML = '<div class="rc-top"><div class="rc-ava">' + esc(r.name.slice(0, 1).toUpperCase()) + '</div>'
+      + '<div class="rc-name">' + esc(r.name) + '</div></div>'
+      + '<div class="rc-desc">' + esc(desc) + '</div>'
+      + '<div class="rc-foot"><span>👥 ' + r.count + ' 人在线 · ' + badge + '</span><span class="rc-enter">进入 →</span></div>';
+    card.addEventListener('click', function () { switchToRoom(r.name, r.locked); });
+    if (siteOwner) { // 站长：每张卡片上加重置密码按钮
       var k = document.createElement('button');
       k.type = 'button';
+      k.className = 'rc-key';
       k.textContent = '🔑';
       k.title = '重置该房间密码（站长）';
-      k.addEventListener('click', function () { resetRoomPw(r.name, r.encrypted); });
-      el.appendChild(k);
+      k.addEventListener('click', function (ev) { ev.stopPropagation(); resetRoomPw(r.name, r.encrypted); });
+      card.querySelector('.rc-foot').appendChild(k);
     }
+    el.appendChild(card);
   });
 }
 document.getElementById('lobbyRefresh').addEventListener('click', requestRooms);
@@ -1882,11 +2099,8 @@ function switchToRoom(name, locked) {
   roomInput.value = name;
   passwordInput.value = '';
   if (locked) {
-    joinEl.style.display = 'flex';
-    document.getElementById('joinCancel').style.display = joined ? 'block' : 'none';
-    joinErrEl.textContent = '';
-    updateEncRow();
-    passwordInput.focus();
+    // 加锁房：点卡片后弹密码框，验过才进
+    openRoomPw(name);
   } else {
     doJoin();
   }
@@ -1934,7 +2148,8 @@ function renderSidebar() {
     div.className = 'side-room' + (r.active ? ' active' : '');
     var ava = document.createElement('div');
     ava.className = 'ava';
-    ava.textContent = r.name.slice(0, 1).toUpperCase();
+    ava.textContent = '#';
+    if (r.desc) div.title = r.desc;
     var box = document.createElement('div');
     var nm = document.createElement('div');
     nm.className = 'nm';
@@ -2043,15 +2258,21 @@ textInput.addEventListener('input', function () {
   popup.style.display = 'block';
 });
 function applyTheme() {
-  var dark = localStorage.getItem('chat_theme') === 'dark';
+  // Discord 风格深色为默认；只有明确选过浅色才用浅色
+  var dark = localStorage.getItem('chat_theme') !== 'light';
   document.body.classList.toggle('dark', dark);
-  document.getElementById('themeBtn').textContent = dark ? '☀️' : '🌙';
+  var icon = dark ? '☀️' : '🌙';
+  document.getElementById('themeBtn').textContent = icon;
+  var lt = document.getElementById('lobbyThemeBtn');
+  if (lt) lt.textContent = icon;
 }
-document.getElementById('themeBtn').addEventListener('click', function () {
+function toggleTheme() {
   var dark = document.body.classList.contains('dark');
   localStorage.setItem('chat_theme', dark ? 'light' : 'dark');
   applyTheme();
-});
+}
+document.getElementById('themeBtn').addEventListener('click', toggleTheme);
+document.getElementById('lobbyThemeBtn').addEventListener('click', toggleTheme);
 applyTheme();
 var mediaRecorder = null;
 var voiceChunks = [];

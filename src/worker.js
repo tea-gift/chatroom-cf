@@ -420,13 +420,13 @@ export class ChatRoom {
       this.ctx.acceptWebSocket(server);
       server.serializeAttachment({
         uid: crypto.randomUUID(),
-        authed: !this.sitePassword,
-        authVia: 'none', // 'site'=站点密码登录（站长） 'invite'=邀请链接 'agent'=Agent token 'none'=未设站点密码
+        authed: true, // 入口改版：看房间列表、进公开房不再需要任何密码
+        authVia: 'none', // 'site'=站长登录（管理用） 'invite'=邀请链接 'agent'=Agent token 'none'=普通访客
         inviteRoom: null,
         name: '', avatar: '', room: null, isOwner: false, isAdmin: false, lastMsgAt: 0, kicked: false,
         isAgent: false, agentName: '',
       });
-      this.send(server, { type: 'hello', needAuth: !!this.sitePassword });
+      this.send(server, { type: 'hello', needAuth: false });
       return new Response(null, { status: 101, webSocket: client });
     }
     if (url.pathname.startsWith('/media/')) return this.serveMedia(url, request);
@@ -479,10 +479,11 @@ export class ChatRoom {
     try { msg = JSON.parse(typeof raw === 'string' ? raw : dec.decode(raw)); } catch { return; }
     const a = this.att(ws);
 
-    if (msg.type === 'auth') {
+    // 站长登录（管理用）：看列表、进公开房不需要；只有重置任意房间密码等管理动作才需要
+    if (msg.type === 'owner-auth' || msg.type === 'auth') {
       if (this.sitePassword && String(msg.password || '') === this.sitePassword) {
-        this.setAtt(ws, { authed: true, authVia: 'site', inviteRoom: null }); // 站点密码登录 = 完整权限，可自由切换房间
-        this.send(ws, { type: 'auth-ok' });
+        this.setAtt(ws, { authed: true, authVia: 'site', inviteRoom: null }); // 站长登录 = 管理权限（重置任意房间密码等）
+        this.send(ws, { type: 'auth-ok', siteOwner: true });
       } else {
         this.send(ws, { type: 'auth-error', message: '站点密码不对' });
       }
@@ -517,10 +518,7 @@ export class ChatRoom {
 
     if (msg.type === 'join') {
       if (a.room && a.room === String(msg.room || '').trim().slice(0, MAX_ROOM)) return; // 已在该房间，不重复处理（切到别的房间放行）
-      if (!a.authed) {
-        this.send(ws, { type: 'error', message: '请先输入站点密码' });
-        return;
-      }
+      // 入口改版：join 不再要求先过站长密码；加锁房只校验房间密码
       const roomName = String(msg.room || '').trim().slice(0, MAX_ROOM);
       const password = String(msg.password || '').trim().slice(0, MAX_PASSWORD);
       // Agent 进房：昵称强制用 token 绑定的 agent 名，客户端传什么都不算（防冒充）
@@ -546,6 +544,8 @@ export class ChatRoom {
           }
         }
         // 新房间：第一个进来的人是房主，可设密码加锁（留空 = 不加锁）
+        const settings = defaultSettings();
+        settings.desc = String(msg.desc || '').trim().slice(0, MAX_DESC); // 建房时填的房间介绍
         room = {
           passwordHash: password ? await sha256Hex(password) : null,
           passwordPlain: password || null, // 仅发给房主本人查看（存在 DO 存储里）
@@ -553,7 +553,7 @@ export class ChatRoom {
           encSalt: (msg.encrypted && password) ? randomHex(16) : null,
           ownerToken: randomHex(16),
           history: [],
-          settings: defaultSettings(),
+          settings,
           admins: [],       // 管理员昵称（同昵称重进仍是管理员）
           inviteBanned: [], // 被禁邀请的昵称
           banned: [],       // 拉黑名单（昵称），被拉黑者进不来
@@ -617,15 +617,12 @@ export class ChatRoom {
     }
 
     if (msg.type === 'rooms') {
-      if (!a.authed) return;
       await this.sweepExpiredRooms();
-      // 房间列表可见范围：站长看全部；房主凭 ownerToken 看自己建的；客人服务端不给列表，靠前端本地记录合并自己进过的房间
+      // 入口改版：房间列表所有人都能看（公开房直接进，加锁房点进去再输房间密码）
       const siteOwner = a.authVia === 'site';
-      const myTokens = new Set(Array.isArray(msg.ownerTokens) ? msg.ownerTokens.slice(0, 100).map(String) : []);
       const list = [...this.rooms.entries()]
-        .filter(([, r]) => siteOwner || myTokens.has(r.ownerToken))
         .sort(([na, ra], [nb, rb]) => (this.membersOf(nb).length - this.membersOf(na).length) || ((rb.lastActive || 0) - (ra.lastActive || 0)))
-        .map(([n, r]) => ({ name: n, count: this.membersOf(n).length, locked: !!r.passwordHash, encrypted: !!r.encrypted }));
+        .map(([n, r]) => ({ name: n, desc: (r.settings && r.settings.desc) || '', count: this.membersOf(n).length, locked: !!r.passwordHash, encrypted: !!r.encrypted }));
       // 客人本地记录的进过房间：只回还存在的（已删除/过期的前端会清掉不再显示）
       const alive = (Array.isArray(msg.recent) ? msg.recent.slice(0, 20).map(String) : []).filter(n => this.rooms.has(n));
       this.send(ws, { type: 'roomList', rooms: list, siteOwner, alive });

@@ -19,7 +19,8 @@ tag = "v1"
 new_sqlite_classes = ["ChatRoom"]
 
 # 站长密码 SITE_PASSWORD 不写在这里：部署后在 Cloudflare 控制台
-# Workers → chatroom-cf → 设置 → 变量和机密 里添加（不设 = 公开访问）。
+# Workers → chatroom-cf → 设置 → 变量和机密 里添加（不设 = 无站长管理）。
+# 这是站长管理密码（重置任意房间密码用），看房间列表、进公开房不需要它。
 # 这样重新部署也不会把密码冲掉。
 
 # 自定义域名（chatroom-cf 部署配置）
