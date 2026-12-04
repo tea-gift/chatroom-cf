@@ -18,6 +18,11 @@ const MAX_FILENAME = 80;     // 文件名最长 80 字
 const MAX_AVATAR = 40 * 1024; // 自定义头像图片 base64 上限约 40KB（前端压到 96px）
 const MAX_VOICE = 3 * 1024 * 1024; // 语音 base64 上限约 3MB
 const MAX_DESC = 100;        // 房间简介最长 100 字
+const MAX_EMAIL = 100;       // 邮箱最长 100 字
+const MIN_ACCOUNT_PASSWORD = 8; // 账号密码最少 8 位
+const MAX_ACCOUNT_NAME = 20; // 账号昵称最长 20 字
+const SESSION_TTL = 30 * 86400000; // 登录会话有效期 30 天
+const PBKDF2_ITER = 100000;  // 账号密码哈希迭代次数（PBKDF2-SHA256）
 const EDIT_WINDOW = 5 * 60 * 1000; // 自己消息 5 分钟内可编辑
 const LAZY_DATA = 50 * 1024; // 历史里超过 50KB 的附件进房时不带数据，点开再取（进房更快）
 const MAX_ANNOUNCE = 200;    // 公告最长 200 字
@@ -85,6 +90,20 @@ async function sha256Hex(text) {
   return hexOf(await crypto.subtle.digest('SHA-256', enc.encode(text)));
 }
 
+// 账号密码哈希：PBKDF2-SHA256，每用户随机 salt，只存哈希不存明文
+async function hashAccountPassword(password, saltHex) {
+  const key = await crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveBits']);
+  const salt = new Uint8Array(saltHex.match(/../g).map((h) => parseInt(h, 16)));
+  const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt, iterations: PBKDF2_ITER, hash: 'SHA-256' }, key, 256);
+  return hexOf(bits);
+}
+
+// 邮箱归一化 + 格式校验：不合格返回 ''（只做格式校验，不发验证邮件）
+function normalizeEmail(v) {
+  const e = String(v || '').trim().toLowerCase().slice(0, MAX_EMAIL);
+  return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e) ? e : '';
+}
+
 // 定长比较（防时序侧信道）：长度不同也跑满循环再返回 false
 function safeEqual(a, b) {
   const x = String(a || ''), y = String(b || '');
@@ -145,6 +164,9 @@ export class ChatRoom {
     this.hmacKey = null;
     this.sql = ctx.storage.sql;
     this.sql.exec('CREATE TABLE IF NOT EXISTS chunks (msg_id INTEGER NOT NULL, idx INTEGER NOT NULL, data BLOB NOT NULL, PRIMARY KEY (msg_id, idx))');
+    // 邮箱账号：accounts 存哈希+salt，sessions 只存 token 的 SHA-256（明文 token 只在登录/注册成功时回一次）
+    this.sql.exec('CREATE TABLE IF NOT EXISTS accounts (email TEXT PRIMARY KEY, pw_hash TEXT NOT NULL, salt TEXT NOT NULL, name TEXT NOT NULL, created_at INTEGER NOT NULL)');
+    this.sql.exec('CREATE TABLE IF NOT EXISTS sessions (token_hash TEXT PRIMARY KEY, email TEXT NOT NULL, expires_at INTEGER NOT NULL)');
     this.ctx.blockConcurrencyWhile(async () => {
       await this.load();
       const alarm = await this.ctx.storage.getAlarm();
@@ -224,6 +246,37 @@ export class ChatRoom {
 
   inviteToken(room) { return this.hmac16(room); }
   mediaTokenFor(id) { return this.hmac16('media:' + id); }
+
+  // ---------- 邮箱账号 ----------
+  accountRow(email) {
+    const rows = this.sql.exec('SELECT email, pw_hash, salt, name, created_at FROM accounts WHERE email = ?', email).toArray();
+    return rows.length ? rows[0] : null;
+  }
+
+  async createAccountSession(email) {
+    const token = randomHex(32); // 32 字节随机
+    const tokenHash = await sha256Hex(token);
+    const expiresAt = Date.now() + SESSION_TTL;
+    this.sql.exec('INSERT INTO sessions (token_hash, email, expires_at) VALUES (?, ?, ?)', tokenHash, email, expiresAt);
+    return token;
+  }
+
+  async verifyAccountSession(token) {
+    const t = String(token || '').trim();
+    if (!t) return null;
+    const tokenHash = await sha256Hex(t);
+    const rows = this.sql.exec('SELECT email, expires_at FROM sessions WHERE token_hash = ?', tokenHash).toArray();
+    if (!rows.length) return null;
+    if (rows[0].expires_at < Date.now()) {
+      this.sql.exec('DELETE FROM sessions WHERE token_hash = ?', tokenHash);
+      return null;
+    }
+    return rows[0].email;
+  }
+
+  setAccountAtt(ws, email, name) {
+    this.setAtt(ws, { accountEmail: email, accountName: name, name });
+  }
 
   // ---------- 连接与成员 ----------
   att(ws) { return ws.deserializeAttachment() || {}; }
@@ -408,6 +461,7 @@ export class ChatRoom {
 
   async alarm() {
     await this.sweepExpiredRooms();
+    try { this.sql.exec('DELETE FROM sessions WHERE expires_at < ?', Date.now()); } catch {}
     await this.ctx.storage.setAlarm(Date.now() + 3600000);
   }
 
@@ -425,6 +479,7 @@ export class ChatRoom {
         inviteRoom: null,
         name: '', avatar: '', room: null, isOwner: false, isAdmin: false, lastMsgAt: 0, kicked: false,
         isAgent: false, agentName: '',
+        accountEmail: '', accountName: '', // 邮箱账号登录后才有（auth-session / login / register）
       });
       this.send(server, { type: 'hello', needAuth: false });
       return new Response(null, { status: 101, webSocket: client });
@@ -516,13 +571,78 @@ export class ChatRoom {
       return;
     }
 
+    // 邮箱注册/登录：第一步只跑通账号体系，房间归属绑定后面再接；游客流程不受影响
+    if (msg.type === 'register' || msg.type === 'login') {
+      const email = normalizeEmail(msg.email);
+      const password = String(msg.password || '');
+      if (!email) {
+        this.send(ws, { type: 'account-error', message: '邮箱格式不对' });
+        return;
+      }
+      if (msg.type === 'register') {
+        if (password.length < MIN_ACCOUNT_PASSWORD) {
+          this.send(ws, { type: 'account-error', message: '密码至少 8 位' });
+          return;
+        }
+        if (this.accountRow(email)) {
+          this.send(ws, { type: 'account-error', message: '该邮箱已注册，请直接登录' });
+          return;
+        }
+        let name = String(msg.name || '').trim().slice(0, MAX_ACCOUNT_NAME);
+        if (!name) name = email.split('@')[0].slice(0, MAX_ACCOUNT_NAME) || '用户';
+        const salt = randomHex(16);
+        const pwHash = await hashAccountPassword(password, salt);
+        this.sql.exec('INSERT INTO accounts (email, pw_hash, salt, name, created_at) VALUES (?, ?, ?, ?, ?)', email, pwHash, salt, name, Date.now());
+        const session = await this.createAccountSession(email);
+        this.setAccountAtt(ws, email, name);
+        this.send(ws, { type: 'account-ok', email, name, session });
+        return;
+      }
+      // 登录：邮箱不存在和密码错统一回同一句，不区分
+      const row = this.accountRow(email);
+      if (!row || !safeEqual(await hashAccountPassword(password, row.salt), row.pw_hash)) {
+        this.send(ws, { type: 'account-error', message: '邮箱或密码不对' });
+        return;
+      }
+      const session = await this.createAccountSession(email);
+      this.setAccountAtt(ws, email, row.name);
+      this.send(ws, { type: 'account-ok', email, name: row.name, session });
+      return;
+    }
+
+    if (msg.type === 'auth-session') {
+      // 刷新页面后用存的 session 恢复登录态（session 明文只存在用户自己的浏览器里）
+      const email = await this.verifyAccountSession(msg.session);
+      if (!email) {
+        this.send(ws, { type: 'account-error', message: '登录已过期，请重新登录' });
+        return;
+      }
+      const row = this.accountRow(email);
+      if (!row) {
+        this.send(ws, { type: 'account-error', message: '登录已过期，请重新登录' });
+        return;
+      }
+      this.setAccountAtt(ws, email, row.name);
+      this.send(ws, { type: 'account-ok', email, name: row.name });
+      return;
+    }
+
+    if (msg.type === 'logout') {
+      this.setAtt(ws, { accountEmail: '', accountName: '', name: '' });
+      this.send(ws, { type: 'account-ok', loggedOut: true, email: '', name: '' });
+      return;
+    }
+
     if (msg.type === 'join') {
       if (a.room && a.room === String(msg.room || '').trim().slice(0, MAX_ROOM)) return; // 已在该房间，不重复处理（切到别的房间放行）
       // 入口改版：join 不再要求先过站长密码；加锁房只校验房间密码
       const roomName = String(msg.room || '').trim().slice(0, MAX_ROOM);
       const password = String(msg.password || '').trim().slice(0, MAX_PASSWORD);
       // Agent 进房：昵称强制用 token 绑定的 agent 名，客户端传什么都不算（防冒充）
-      const name = a.isAgent ? (a.agentName || 'agent') : (String(msg.name || '').trim().slice(0, MAX_NAME) || '访客');
+      // 账号进房：昵称跟账号走，客户端传什么都不算；游客才用自己填的昵称
+      const name = a.isAgent ? (a.agentName || 'agent')
+        : (a.accountEmail ? (a.accountName || '用户')
+        : (String(msg.name || '').trim().slice(0, MAX_NAME) || '访客'));
       if (!roomName) {
         this.send(ws, { type: 'error', message: '房间名不能为空' });
         return;

@@ -113,6 +113,21 @@ header h1 { font-size: 17px; font-weight: 600; }
 #siteLoginBtn { background: #2c6bed; color: #fff; border: none; border-radius: 999px; padding: 13px; font-size: 16px; cursor: pointer; margin-top: 4px; }
 #siteErr { color: #dc2626; font-size: 13px; min-height: 16px; text-align: center; }
 #siteLogin .tip { font-size: 12px; color: #b0b0b0; line-height: 1.6; }
+/* 邮箱账号登录/注册弹窗（样式与站长登录一致） */
+#accountModal { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; z-index: 20; background: rgba(0,0,0,.45); }
+#accountModal .card { background: #ffffff; border: 1px solid #ececec; border-radius: 20px; padding: 26px; width: min(92vw, 360px); display: flex; flex-direction: column; gap: 12px; box-shadow: 0 8px 30px rgba(0,0,0,.15); }
+#accountModal h2 { font-size: 19px; text-align: center; }
+#accountModal label { font-size: 13px; color: #757575; }
+#accountModal input { width: 100%; background: #f7f7f7; border: 1px solid #e6e6e6; color: #1b1b1b; border-radius: 12px; padding: 11px 13px; font-size: 15px; margin-top: 4px; outline: none; }
+#accountModal input:focus { border-color: #5865f2; }
+#accountSubmitBtn { background: #5865f2; color: #fff; border: none; border-radius: 999px; padding: 13px; font-size: 16px; cursor: pointer; margin-top: 4px; }
+#accountErr { color: #dc2626; font-size: 13px; min-height: 16px; text-align: center; }
+#accountModal .tip { font-size: 12px; color: #b0b0b0; line-height: 1.6; }
+#accountTabs { display: flex; gap: 8px; }
+#accountTabs button { flex: 1; background: #f0f0f0; border: none; color: #3c3c3c; border-radius: 999px; padding: 8px; font-size: 14px; cursor: pointer; }
+#accountTabs button.on { background: #5865f2; color: #fff; }
+#accountSwitch { background: none; border: none; color: #5865f2; font-size: 13px; cursor: pointer; padding: 4px; }
+#accountLogoutBtn { background: transparent; color: #dc2626; border: 1px solid #fecaca; border-radius: 999px; padding: 10px; font-size: 14px; cursor: pointer; }
 .msg .linkcard { display: block; margin-top: 8px; border: 1px solid #e6e6e6; border-radius: 12px; overflow: hidden; text-decoration: none; background: #ffffff; max-width: 320px; }
 .msg .linkcard img { width: 100%; max-height: 160px; object-fit: cover; display: block; }
 .msg .lc-body { padding: 8px 10px; }
@@ -192,6 +207,11 @@ body.dark #adminPanel select { background: #23242a; border-color: #3a3b44; color
 body.dark #join, body.dark #siteLogin { background: #0e0e10; }
 body.dark #join .card, body.dark #siteLogin .card { background: #17181c; border-color: #2c2d33; }
 body.dark #join input, body.dark #siteLogin input { background: #23242a; border-color: #3a3b44; color: #f2f2f2; }
+body.dark #accountModal { background: rgba(0,0,0,.6); }
+body.dark #accountModal .card { background: #2b2d31; border-color: #1e1f22; color: #dbdee1; }
+body.dark #accountModal input { background: #1e1f22; border-color: #1e1f22; color: #dbdee1; }
+body.dark #accountModal label { color: #b5bac1; }
+body.dark #accountTabs button { background: #383a40; color: #dbdee1; }
 body.dark #avatarPanel button { background: #23242a; border-color: #3a3b44; }
 body.dark #lobby { border-top-color: #2c2d33; }
 body.dark #lobbyList button { background: #1c2440; border-color: #2c3a66; color: #a9c4f5; }
@@ -336,14 +356,24 @@ body.dark #memberBar { background: #2b2d31; border-left-color: #1e1f22; }
 body.dark #memberBar h3 { color: #949ba4; }
 body.dark #memberBar .mb-member { color: #dbdee1; }
 @media (min-width: 1024px) { #memberBar { display: flex; } }
-/* 大厅（入口页）：卡片网格 */
-#join { background: #f2f3f5; }
-#join .card { width: min(94vw, 880px); max-height: 92vh; overflow-y: auto; border-radius: 20px; }
+/* 大厅（入口页）：卡片网格 + 装饰背景 */
+#join { background: linear-gradient(160deg, #e9edff 0%, #f6ecff 48%, #e2f4ff 100%); overflow: hidden; }
+#join::before, #join::after { content: ''; position: absolute; border-radius: 50%; filter: blur(70px); pointer-events: none; }
+#join::before { width: 480px; height: 480px; background: rgba(88, 101, 242, .28); top: -140px; left: -120px; }
+#join::after { width: 420px; height: 420px; background: rgba(236, 72, 153, .20); bottom: -140px; right: -100px; }
+#join .card { width: min(94vw, 880px); max-height: 92vh; overflow-y: auto; border-radius: 20px; position: relative; z-index: 1; }
+#join.show-create .card { width: min(92vw, 420px); }
 #lobbyTop { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 #lobbyTop h2 { text-align: left; }
 #lobbyTop .lobby-actions { display: flex; gap: 8px; }
 #lobbyTop .lobby-actions button { background: #f0f0f0; border: none; color: #3c3c3c; border-radius: 999px; padding: 6px 14px; font-size: 13px; cursor: pointer; }
+#lobbyCreateBtn { background: #2c6bed !important; color: #fff !important; font-weight: 600; }
 #lobbySub { font-size: 13px; color: #757575; }
+#lobbyErr { color: #dc2626; font-size: 13px; min-height: 16px; text-align: center; }
+#createTop h2 { text-align: left; }
+.createSub { font-size: 13px; color: #757575; }
+#lobbyPage, #createPage { display: flex; flex-direction: column; gap: 12px; }
+#createPage { display: none; }
 #lobbySearch { width: 100%; background: #f7f7f7; border: 1px solid #e6e6e6; color: #1b1b1b; border-radius: 12px; padding: 10px 13px; font-size: 14px; outline: none; }
 #lobbyList { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; }
 .roomcard { background: #ffffff; border: 1px solid #e6e6e6; border-radius: 16px; padding: 16px; cursor: pointer; transition: transform .12s, border-color .12s, box-shadow .12s; display: flex; flex-direction: column; gap: 8px; min-height: 132px; }
@@ -354,6 +384,10 @@ body.dark #memberBar .mb-member { color: #dbdee1; }
 .rc-desc { font-size: 13px; color: #757575; line-height: 1.5; flex: 1; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 39px; }
 .rc-foot { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: #9a9a9a; }
 .rc-enter { color: #5865f2; font-weight: 600; }
+.rc-badge { margin-left: auto; flex: none; font-size: 11px; font-weight: 600; border-radius: 999px; padding: 3px 9px; }
+.rc-badge.open { background: #e6f7ed; color: #15803d; }
+.rc-badge.locked { background: #fef3c7; color: #b45309; }
+.rc-badge.enc { background: #ede9fe; color: #6d28d9; }
 .rc-key { background: none; border: none; cursor: pointer; font-size: 15px; padding: 2px 6px; border-radius: 8px; }
 .rc-key:hover { background: rgba(0,0,0,.06); }
 /* 加锁房密码弹窗 */
@@ -385,7 +419,14 @@ body.dark #text { background: #383a40; color: #dbdee1; }
 body.dark #typingBar { background: transparent; color: #949ba4; }
 body.dark .system, body.dark .dateline { background: rgba(255,255,255,.08); color: #b5bac1; }
 body.dark #send, body.dark #sideNew, body.dark #joinBtn, body.dark #siteLoginBtn, body.dark #pollSend { background: #5865f2; }
-body.dark #join { background: #313338; }
+body.dark #join { background: linear-gradient(160deg, #191a23 0%, #232338 50%, #1b2a3a 100%); }
+body.dark #join::before { background: rgba(88, 101, 242, .35); }
+body.dark #join::after { background: rgba(236, 72, 153, .22); }
+body.dark #lobbyCreateBtn { background: #5865f2 !important; }
+body.dark .rc-badge.open { background: rgba(34, 197, 94, .18); color: #4ade80; }
+body.dark .rc-badge.locked { background: rgba(245, 158, 11, .18); color: #fbbf24; }
+body.dark .rc-badge.enc { background: rgba(139, 92, 246, .22); color: #c4b5fd; }
+body.dark .createSub { color: #b5bac1; }
 body.dark #join .card, body.dark #siteLogin .card { background: #2b2d31; border-color: #1e1f22; color: #dbdee1; }
 body.dark #join input, body.dark #siteLogin input { background: #1e1f22; border-color: #1e1f22; color: #dbdee1; }
 body.dark #join label, body.dark #siteLogin label { color: #b5bac1; }
@@ -489,6 +530,34 @@ body.dark #ownerBtn, body.dark #lobbyOwnerBtn { background: #383a40; color: #dbd
     <div class="tip">站长密码只用于管理房间（比如忘记房间密码时重置）。看房间列表、进公开房间都不需要密码。</div>
   </div>
 </div>
+<div id="accountModal">
+  <div class="card">
+    <h2 id="accountTitle">登录</h2>
+    <div id="accountTabs"><button id="accountTabLogin" type="button" class="on">登录</button><button id="accountTabRegister" type="button">注册</button></div>
+    <div id="accountLoggedIn" style="display:none">
+      <div style="text-align:center;font-size:14px;line-height:1.8">已登录为 <b id="accountWho"></b><br><span id="accountEmailShow" style="color:#757575;font-size:13px"></span></div>
+      <button id="accountLogoutBtn" type="button" style="width:100%;margin-top:8px">退出登录</button>
+    </div>
+    <div id="accountForm">
+      <div>
+        <label>邮箱</label>
+        <input id="accountEmail" type="email" maxlength="100" placeholder="比如：you@example.com" autocomplete="email">
+      </div>
+      <div>
+        <label>密码<span id="accountPwHint">（至少 8 位）</span></label>
+        <input id="accountPassword" type="password" maxlength="64" placeholder="输入密码" autocomplete="current-password">
+      </div>
+      <div id="accountNameRow" style="display:none">
+        <label>昵称（进房间时显示的名字）</label>
+        <input id="accountName" type="text" maxlength="20" placeholder="比如：阿杰">
+      </div>
+      <button id="accountSubmitBtn">登录</button>
+      <div id="accountErr"></div>
+      <div class="tip">注册后昵称跟着账号走，换浏览器登录也是同一个人。不登录也能进公开房聊天，昵称只存在当前浏览器里。</div>
+    </div>
+    <button id="accountCancel" type="button" style="background:transparent;color:var(--muted);border:1px solid var(--border);border-radius:999px;padding:10px;font-size:14px;cursor:pointer;width:100%">取消</button>
+  </div>
+</div>
 <div id="roomPwModal">
   <div class="card">
     <h2 id="roomPwTitle">进入房间</h2>
@@ -502,8 +571,20 @@ body.dark #ownerBtn, body.dark #lobbyOwnerBtn { background: #383a40; color: #dbd
 </div>
 <div id="join">
   <div class="card">
-    <div id="lobbyTop"><h2>💬 聊天室</h2><div class="lobby-actions"><button id="lobbyThemeBtn" type="button" title="深色/浅色">🌙</button><button id="lobbyOwnerBtn" type="button" title="站长登录（管理房间用）">🛡️ 站长登录</button></div></div>
-    <div id="lobbySub">先选个房间进去聊，不用注册、不用密码。公开房点卡直接进，加锁房点进去再输房间密码。</div>
+    <div id="lobbyPage">
+    <div id="lobbyTop"><h2>💬 聊天室</h2><div class="lobby-actions"><button id="lobbyAccountBtn" type="button" title="邮箱注册 / 登录">👤 登录 / 注册</button><button id="lobbyCreateBtn" type="button">＋ 创建房间</button><button id="lobbyThemeBtn" type="button" title="深色/浅色">🌙</button><button id="lobbyOwnerBtn" type="button" title="站长登录（管理房间用）">🛡️ 站长登录</button></div></div>
+    <div id="lobbySub">先选个房间进去聊，不用注册、不用密码。公开房点卡直接进，加锁房点进去再输房间密码。想自己开一间？点上面「＋ 创建房间」。</div>
+    <div id="lobbyErr"></div>
+    <div id="lobby">
+      <div class="lobby-head"><span>房间列表</span><button id="lobbyRefresh" type="button">刷新</button></div>
+      <input id="lobbySearch" maxlength="20" placeholder="🔍 搜索房间…">
+      <div id="lobbyList"><span class="lobby-empty">暂无房间</span></div>
+    </div>
+    <div class="tip">每个浏览器就是一个独立用户，昵称和头像只存在你自己的浏览器里。想换设备还是同一个人？点右上角「登录 / 注册」建个邮箱账号。</div>
+    </div>
+    <div id="createPage">
+    <div id="createTop"><h2>＋ 创建房间</h2></div>
+    <div class="createSub">起个名字、写句介绍，就能开一间自己的房。</div>
     <div>
       <label>房间名（名字唯一，先建先得）</label>
       <input id="room" maxlength="20" placeholder="比如：朋友群">
@@ -514,7 +595,7 @@ body.dark #ownerBtn, body.dark #lobbyOwnerBtn { background: #383a40; color: #dbd
     </div>
     <div>
       <label>房间密码（新建可留空 = 不加锁）</label>
-      <input id="password" type="password" maxlength="30" placeholder="加入加锁房间时必填">
+      <input id="password" type="password" maxlength="30" placeholder="留空就是公开房，设了就是私密房">
     </div>
     <div id="encRoomRow">
       <label><input type="checkbox" id="encRoom"> 🔒 加密房间（新建时生效，文字消息端到端加密，需设房间密码）</label>
@@ -530,14 +611,10 @@ body.dark #ownerBtn, body.dark #lobbyOwnerBtn { background: #383a40; color: #dbd
     <div id="avatarPanel"></div>
     <input type="file" id="avatarInput" accept="image/*" style="display:none">
     <button id="joinBtn">创建并进入</button>
-    <button id="joinCancel" type="button" style="display:none">取消，回到当前房间</button>
+    <button id="joinCancel" type="button">← 返回房间列表</button>
     <div id="joinErr"></div>
-    <div id="lobby">
-      <div class="lobby-head"><span>房间列表</span><button id="lobbyRefresh" type="button">刷新</button></div>
-      <input id="lobbySearch" maxlength="20" placeholder="🔍 搜索房间…">
-      <div id="lobbyList"><span class="lobby-empty">暂无房间</span></div>
+    <div class="tip">房间不存在会自动创建，创建者就是房主，密码就是这间房的锁。人走光后房间会保留一段时间（默认 7 天，房主可改），名字不会立刻释放。</div>
     </div>
-    <div class="tip">房间不存在会自动创建，创建者就是房主，密码就是这间房的锁；房间已存在则要输对密码才能进。人走光后房间会保留一段时间（默认 7 天，房主可改），名字不会立刻释放。每个浏览器就是一个独立用户，昵称和头像只存在你自己的浏览器里。</div>
   </div>
 </div>
 <div id="lightbox"><button id="lightboxClose" title="关闭">✕</button><img id="lightboxImg" alt="大图"><div id="zoomBar"><button id="zoomOut" title="缩小">－</button><button id="zoomReset" title="还原">100%</button><button id="zoomIn" title="放大">＋</button></div></div>
@@ -549,6 +626,23 @@ var statusEl = document.getElementById('status');
 var titleEl = document.getElementById('title');
 var joinEl = document.getElementById('join');
 var joinErrEl = document.getElementById('joinErr');
+var lobbyPageEl = document.getElementById('lobbyPage');
+var createPageEl = document.getElementById('createPage');
+var lobbyErrEl = document.getElementById('lobbyErr');
+// 入口两页切换：大厅（房间列表）与创建房间页
+function showLobbyPage() {
+  if (createPageEl) createPageEl.style.display = 'none';
+  if (lobbyPageEl) lobbyPageEl.style.display = 'flex';
+  joinEl.classList.remove('show-create');
+  if (lobbyErrEl) lobbyErrEl.textContent = '';
+  requestRooms();
+}
+function showCreatePage() {
+  if (lobbyPageEl) lobbyPageEl.style.display = 'none';
+  if (createPageEl) createPageEl.style.display = 'flex';
+  joinEl.classList.add('show-create');
+  document.getElementById('joinCancel').style.display = 'block';
+}
 var roomInput = document.getElementById('room');
 var passwordInput = document.getElementById('password');
 var nameInput = document.getElementById('name');
@@ -606,6 +700,12 @@ var wantRoom = '';
 var myPassword = '';
 var myName = localStorage.getItem('chat_name') || '';
 if (myName) nameInput.value = myName;
+// 邮箱账号登录态：session 只存在自己的浏览器里，30 天有效；刷新页面后自动恢复
+var accountEmail = '';
+var accountName = '';
+var accountSession = localStorage.getItem('chat_session') || '';
+var accountRestorePending = false;
+var accountMode = 'login'; // 'login' 登录 | 'register' 注册
 var urlParams = new URLSearchParams(location.search);
 var roomParam = urlParams.get('room');
 var inviteParam = urlParams.get('invite') || '';
@@ -615,6 +715,7 @@ if (savedRoom) roomInput.value = savedRoom;
 if (roomParam) { // 从邀请链接进来是加入已有房间，藏起「加密房间」选项免得客人误会要设密码
   document.getElementById('encRoomRow').style.display = 'none';
   document.getElementById('encRoom').checked = false;
+  showCreatePage(); // 邀请链接直接打开建房/加入页，房间名已预填
 }
 // 「加密房间」只在新建房间时有意义：目标房间已存在（邀请链接/切房/输入了已有房间名）就藏起，只有起新名字时才显示
 function updateEncRow() {
@@ -1208,6 +1309,7 @@ function sendJoin() {
 }
 
 function afterAuth() {
+  if (accountRestorePending) return; // 等 session 恢复结果到了再进房（昵称跟账号走）
   if ((pendingRoom || myRoom) && (joined || pendingJoin)) {
     pendingJoin = false;
     sendJoin();
@@ -1264,6 +1366,11 @@ function connect() {
     var m = JSON.parse(ev.data);
     if (m.type === 'hello') {
       needAuth = !!m.needAuth;
+      // 有存的登录 session：先恢复账号身份（进房时昵称跟账号走），恢复完再走 afterAuth
+      if (accountSession && !accountEmail) {
+        accountRestorePending = true;
+        ws.send(JSON.stringify({ type: 'auth-session', session: accountSession }));
+      }
       if (inviteParam && roomParam) {
         // 邀请链接：先验邀请，验过自动进房
         ws.send(JSON.stringify({ type: 'auth-invite', room: roomParam, token: inviteParam }));
@@ -1297,6 +1404,42 @@ function connect() {
       localStorage.removeItem('chat_site_pw');
       siteLoginEl.style.display = 'flex';
       siteErrEl.textContent = m.message;
+    } else if (m.type === 'account-ok') {
+      if (m.loggedOut) {
+        accountEmail = ''; accountName = '';
+        accountSession = '';
+        try { localStorage.removeItem('chat_session'); } catch (e) {}
+        myName = localStorage.getItem('chat_name') || '';
+        nameInput.value = myName;
+        updateAccountBtn();
+        document.getElementById('accountModal').style.display = 'none';
+        return;
+      }
+      accountEmail = m.email || '';
+      accountName = m.name || '';
+      if (m.session) {
+        accountSession = m.session;
+        try { localStorage.setItem('chat_session', m.session); } catch (e) {}
+      }
+      myName = accountName;
+      nameInput.value = accountName;
+      try { localStorage.setItem('chat_name', accountName); } catch (e) {}
+      updateAccountBtn();
+      document.getElementById('accountModal').style.display = 'none';
+      var accErr = document.getElementById('accountErr');
+      if (accErr) accErr.textContent = '';
+      if (accountRestorePending) { accountRestorePending = false; afterAuth(); }
+    } else if (m.type === 'account-error') {
+      var accErr2 = document.getElementById('accountErr');
+      if (accErr2) accErr2.textContent = m.message || '登录失败';
+      if (accountRestorePending) {
+        // 存的 session 失效了：清掉，恢复成游客身份继续
+        accountRestorePending = false;
+        accountSession = '';
+        try { localStorage.removeItem('chat_session'); } catch (e) {}
+        updateAccountBtn();
+        afterAuth();
+      }
     } else if (m.type === 'error') {
       setJoinBusy(false);
       if (m.message.indexOf('密码') >= 0 && pwModalFor) {
@@ -1309,8 +1452,9 @@ function connect() {
       if (m.message.indexOf('邀请链接') >= 0) wantRoom = pendingRoom;
       pendingRoom = '';
       joinErrEl.textContent = m.message;
+      if (lobbyErrEl) lobbyErrEl.textContent = m.message;
       if (m.message.indexOf('邀请链接') >= 0) { joinEl.style.display = 'none'; siteLoginEl.style.display = 'flex'; document.getElementById('siteCancel').style.display = joined ? 'block' : 'none'; }
-      else if (joined) { joinEl.style.display = 'flex'; document.getElementById('joinCancel').style.display = 'block'; }
+      else if (joined) { joinEl.style.display = 'flex'; showCreatePage(); }
       if (m.message.indexOf('密码') >= 0) passwordInput.focus();
     } else if (m.type === 'roomPassword') {
       currentRoomPw = m.password || '';
@@ -1556,7 +1700,8 @@ function setJoinBusy(busy) {
 function doJoin() {
   pendingRoom = roomInput.value.trim();
   myPassword = passwordInput.value;
-  myName = nameInput.value.trim() || ('访客' + Math.floor(Math.random() * 9000 + 1000));
+  // 已登录账号：昵称跟账号走（服务端也会强制用账号昵称）
+  myName = accountEmail ? accountName : (nameInput.value.trim() || ('访客' + Math.floor(Math.random() * 9000 + 1000)));
   if (!pendingRoom) { joinErrEl.textContent = '房间名不能为空'; return; }
   if (document.getElementById('encRoom').checked && !myPassword) { joinErrEl.textContent = '加密房间必须设置房间密码（密钥由密码派生）'; passwordInput.focus(); return; }
   nameInput.value = myName;
@@ -1785,6 +1930,76 @@ function doSiteLogin() {
   if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: 'owner-auth', password: pw }));
   else { siteErrEl.textContent = '正在连接服务器，请稍候…'; connect(); }
 }
+// ---- 邮箱账号：注册 / 登录 / 退出（登录态 30 天，存在自己的浏览器里）----
+var accountModalEl = document.getElementById('accountModal');
+function updateAccountBtn() {
+  var b = document.getElementById('lobbyAccountBtn');
+  if (!b) return;
+  b.textContent = accountEmail ? ('👤 ' + accountName) : '👤 登录 / 注册';
+}
+function setAccountMode(mode) {
+  accountMode = mode;
+  document.getElementById('accountTabLogin').className = mode === 'login' ? 'on' : '';
+  document.getElementById('accountTabRegister').className = mode === 'register' ? 'on' : '';
+  document.getElementById('accountTitle').textContent = mode === 'register' ? '注册账号' : '登录';
+  document.getElementById('accountNameRow').style.display = mode === 'register' ? '' : 'none';
+  document.getElementById('accountSubmitBtn').textContent = mode === 'register' ? '注册并登录' : '登录';
+  document.getElementById('accountPwHint').textContent = mode === 'register' ? '（至少 8 位）' : '';
+  document.getElementById('accountErr').textContent = '';
+}
+function openAccountModal() {
+  if (accountEmail) {
+    setAccountMode('login');
+    document.getElementById('accountForm').style.display = 'none';
+    document.getElementById('accountLoggedIn').style.display = '';
+    document.getElementById('accountWho').textContent = accountName;
+    document.getElementById('accountEmailShow').textContent = accountEmail;
+    document.getElementById('accountTabs').style.display = 'none';
+    document.getElementById('accountTitle').textContent = '我的账号';
+  } else {
+    document.getElementById('accountForm').style.display = '';
+    document.getElementById('accountLoggedIn').style.display = 'none';
+    document.getElementById('accountTabs').style.display = '';
+    setAccountMode(accountMode);
+  }
+  accountModalEl.style.display = 'flex';
+  document.getElementById('accountEmail').focus();
+}
+function doAccountSubmit() {
+  var email = document.getElementById('accountEmail').value.trim();
+  var pw = document.getElementById('accountPassword').value;
+  var errEl = document.getElementById('accountErr');
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { errEl.textContent = '邮箱格式不对'; return; }
+  if (!pw) { errEl.textContent = '请输入密码'; return; }
+  if (!ws || ws.readyState !== 1) { errEl.textContent = '正在连接服务器，请稍候…'; connect(); return; }
+  errEl.textContent = '';
+  if (accountMode === 'register') {
+    if (pw.length < 8) { errEl.textContent = '密码至少 8 位'; return; }
+    var nm = document.getElementById('accountName').value.trim();
+    ws.send(JSON.stringify({ type: 'register', email: email, password: pw, name: nm }));
+  } else {
+    ws.send(JSON.stringify({ type: 'login', email: email, password: pw }));
+  }
+}
+function doAccountLogout() {
+  if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: 'logout' }));
+  accountEmail = ''; accountName = ''; accountSession = '';
+  try { localStorage.removeItem('chat_session'); } catch (e) {}
+  myName = localStorage.getItem('chat_name') || '';
+  nameInput.value = myName;
+  updateAccountBtn();
+  accountModalEl.style.display = 'none';
+}
+document.getElementById('lobbyAccountBtn').addEventListener('click', openAccountModal);
+document.getElementById('accountTabLogin').addEventListener('click', function () { setAccountMode('login'); });
+document.getElementById('accountTabRegister').addEventListener('click', function () { setAccountMode('register'); });
+document.getElementById('accountSubmitBtn').addEventListener('click', doAccountSubmit);
+document.getElementById('accountLogoutBtn').addEventListener('click', doAccountLogout);
+document.getElementById('accountCancel').addEventListener('click', function () { accountModalEl.style.display = 'none'; });
+document.getElementById('accountPassword').addEventListener('keydown', function (e) { if (e.key === 'Enter') doAccountSubmit(); });
+document.getElementById('accountEmail').addEventListener('keydown', function (e) { if (e.key === 'Enter') doAccountSubmit(); });
+updateAccountBtn();
+
 function updateOwnerBtns() {
   // 站长登录后：两个「站长」按钮变已登录态，不再重复弹登录框
   ['ownerBtn', 'lobbyOwnerBtn'].forEach(function (id) {
