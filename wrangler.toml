@@ -1,6 +1,7 @@
 name = "chatroom-cf"
 main = "src/worker.js"
 compatibility_date = "2026-10-01"
+workers_dev = true
 
 # 静态页面（public/ 目录原样托管）
 [assets]
@@ -20,3 +21,8 @@ new_sqlite_classes = ["ChatRoom"]
 # 站长密码 SITE_PASSWORD 不写在这里：部署后在 Cloudflare 控制台
 # Workers → chatroom-cf → 设置 → 变量和机密 里添加（不设 = 公开访问）。
 # 这样重新部署也不会把密码冲掉。
+
+# 自定义域名（chatroom-cf 部署配置）
+[[routes]]
+pattern = "chat.miu28.cyou"
+custom_domain = true
