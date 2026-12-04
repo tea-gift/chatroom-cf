@@ -886,7 +886,7 @@ function addMsg(m) {
   var body = buildBody(m) + reactionsHtml(m.reactions);
   var delBtn = (isAdmin && m.id) ? '<button class="del" title="删除这条">✕删除</button>' : '';
   var actBtns = m.id ? '<button class="actbtn reply" title="引用回复">回复</button><button class="actbtn react" title="表情回应">😊</button>' + (m.name === myName && m.type === 'msg' ? '<button class="actbtn edit" title="编辑这条">编辑</button>' : '') + (isAdmin ? '<button class="actbtn pin" title="置顶这条">置顶</button>' : '') : '';
-  div.innerHTML = '<div class="meta">' + avatarHtml(m.name, m.avatar) + esc(m.name) + ' · ' + esc(m.time) + actBtns + delBtn + '</div>' + body;
+  div.innerHTML = '<div class="meta">' + avatarHtml(m.name, m.avatar) + esc(m.name) + (m.fromAgent ? ' 🤖' : '') + ' · ' + esc(m.time) + actBtns + delBtn + '</div>' + body;
   bindMedia(div, m);
   var del = div.querySelector('.del');
   if (del) del.addEventListener('click', function () {
@@ -962,6 +962,7 @@ function renderMembers(list) {
     if (!cur) { cur = byName[mem.name] = Object.assign({}, mem); order.push(cur); return; }
     if (mem.owner) cur.owner = true;
     if (mem.admin) cur.admin = true;
+    if (mem.agent) cur.agent = true;
     if (mem.id === selfId) cur.id = mem.id;
     if (!cur.avatar && mem.avatar) cur.avatar = mem.avatar;
   });
@@ -973,7 +974,7 @@ function renderMembers(list) {
     var span = document.createElement('span');
     span.className = 'member';
     span.innerHTML = avatarHtml(mem.name, mem.avatar);
-    span.appendChild(document.createTextNode(mem.name + (mem.owner ? '（房主）' : mem.admin ? '（管理员）' : '') + (mem.id === selfId ? '（我）' : '')));
+    span.appendChild(document.createTextNode(mem.name + (mem.agent ? ' 🤖' : '') + (mem.owner ? '（房主）' : mem.admin ? '（管理员）' : '') + (mem.id === selfId ? '（我）' : '')));
     if (mem.id !== selfId) {
       var mav = span.querySelector('.avatar');
       if (mav) {

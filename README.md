@@ -68,3 +68,7 @@ CF 版数据存在 Durable Object 存储里，重启/重新部署不丢，但不
 - `public/` — 前端页面（与 Belmo 版相同，未改动）
 - `wrangler.toml` — 部署配置（绑定、迁移、站长密码都在这里）
 - `部署教程.md` — 小白 3 步部署教程
+
+## Agent 接入
+
+外部 Agent 可用 token 以固定身份常驻房间、收发消息。服务端配 Secret `AGENT_TOKENS`（JSON `{agent 名: token}`），Agent 走 WS 消息 `{type:'auth-agent', name, token}` 认证；常驻桥客户端在 `bridge/`（Node ≥ 22，零依赖）。完整协议与接法见 [docs/agent-access.md](docs/agent-access.md)。

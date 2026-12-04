@@ -24,6 +24,7 @@ const MAX_ANNOUNCE = 200;    // 公告最长 200 字
 const MAX_ANNOUNCEMENTS = 20; // 每间房保留最近 20 条公告
 const MAX_ROOMS = 100;       // 房间数上限
 const CHUNK_BYTES = 900 * 1000; // 附件分块大小（DO SQLite 单行上限 2MB，留足余量）
+const MAX_AGENT_TOKEN = 128; // 单个 Agent token 最长 128 字
 
 const enc = new TextEncoder();
 const dec = new TextDecoder();
@@ -84,6 +85,15 @@ async function sha256Hex(text) {
   return hexOf(await crypto.subtle.digest('SHA-256', enc.encode(text)));
 }
 
+// 定长比较（防时序侧信道）：长度不同也跑满循环再返回 false
+function safeEqual(a, b) {
+  const x = String(a || ''), y = String(b || '');
+  let diff = x.length ^ y.length;
+  const n = Math.max(x.length, y.length);
+  for (let i = 0; i < n; i++) diff |= (x.charCodeAt(i) || 0) ^ (y.charCodeAt(i) || 0);
+  return diff === 0;
+}
+
 function randomHex(bytes) {
   return hexOf(crypto.getRandomValues(new Uint8Array(bytes)).buffer);
 }
@@ -117,6 +127,18 @@ export class ChatRoom {
     this.ctx = ctx;
     this.env = env;
     this.sitePassword = env.SITE_PASSWORD || '';
+    // Agent 接入：AGENT_TOKENS 是 JSON 对象 {agent 名: token}，不配 = 功能关闭
+    this.agentTokens = new Map();
+    try {
+      const parsed = JSON.parse(env.AGENT_TOKENS || '{}');
+      if (parsed && typeof parsed === 'object') {
+        for (const [name, token] of Object.entries(parsed)) {
+          const n = String(name || '').trim().slice(0, MAX_NAME);
+          const t = String(token || '').trim().slice(0, MAX_AGENT_TOKEN);
+          if (n && t) this.agentTokens.set(n, t);
+        }
+      }
+    } catch { this.agentTokens = new Map(); }
     this.rooms = new Map(); // 房间名 -> 房间状态（不含连接，连接靠 getWebSockets + attachment）
     this.msgSeq = 0;
     this.previewCache = new Map();
@@ -220,7 +242,7 @@ export class ChatRoom {
   memberList(roomName, room) {
     return this.membersOf(roomName).map((s) => {
       const a = this.att(s);
-      return { id: a.uid, name: a.name, avatar: a.avatar || '', owner: !!a.isOwner, admin: !!a.isAdmin, canInvite: this.canInviteOf(room, a) };
+      return { id: a.uid, name: a.name, avatar: a.avatar || '', owner: !!a.isOwner, admin: !!a.isAdmin, canInvite: this.canInviteOf(room, a), agent: !!a.isAgent };
     });
   }
 
@@ -399,9 +421,10 @@ export class ChatRoom {
       server.serializeAttachment({
         uid: crypto.randomUUID(),
         authed: !this.sitePassword,
-        authVia: 'none', // 'site'=站点密码登录（站长） 'invite'=邀请链接 'none'=未设站点密码
+        authVia: 'none', // 'site'=站点密码登录（站长） 'invite'=邀请链接 'agent'=Agent token 'none'=未设站点密码
         inviteRoom: null,
         name: '', avatar: '', room: null, isOwner: false, isAdmin: false, lastMsgAt: 0, kicked: false,
+        isAgent: false, agentName: '',
       });
       this.send(server, { type: 'hello', needAuth: !!this.sitePassword });
       return new Response(null, { status: 101, webSocket: client });
@@ -477,6 +500,21 @@ export class ChatRoom {
       return;
     }
 
+    // Agent 接入：{type:'auth-agent', name, token}，AGENT_TOKENS 未配置时功能关闭
+    if (msg.type === 'auth-agent') {
+      const name = String(msg.name || '').trim().slice(0, MAX_NAME);
+      const token = String(msg.token || '').trim().slice(0, MAX_AGENT_TOKEN);
+      const expect = name ? this.agentTokens.get(name) : undefined;
+      if (expect && safeEqual(token, expect)) {
+        // Agent 身份 = 昵称固定为 agent 名，防冒充；不给站长权限，不发房主令牌
+        this.setAtt(ws, { authed: true, authVia: 'agent', isAgent: true, agentName: name, name, avatar: '', inviteRoom: null });
+        this.send(ws, { type: 'auth-ok', agent: true, name });
+      } else {
+        this.send(ws, { type: 'auth-error', message: this.agentTokens.size ? 'Agent token 不对' : '未配置 Agent 接入' });
+      }
+      return;
+    }
+
     if (msg.type === 'join') {
       if (a.room && a.room === String(msg.room || '').trim().slice(0, MAX_ROOM)) return; // 已在该房间，不重复处理（切到别的房间放行）
       if (!a.authed) {
@@ -485,7 +523,8 @@ export class ChatRoom {
       }
       const roomName = String(msg.room || '').trim().slice(0, MAX_ROOM);
       const password = String(msg.password || '').trim().slice(0, MAX_PASSWORD);
-      const name = String(msg.name || '').trim().slice(0, MAX_NAME) || '访客';
+      // Agent 进房：昵称强制用 token 绑定的 agent 名，客户端传什么都不算（防冒充）
+      const name = a.isAgent ? (a.agentName || 'agent') : (String(msg.name || '').trim().slice(0, MAX_NAME) || '访客');
       if (!roomName) {
         this.send(ws, { type: 'error', message: '房间名不能为空' });
         return;
@@ -549,7 +588,7 @@ export class ChatRoom {
       }
       const isOwnerEff = isOwner || a.authVia === 'site'; // 站长在任何房间都有管理权（但不发房主令牌，令牌只给真正的房主）
       const isAdmin = isOwnerEff || room.admins.includes(name);
-      this.setAtt(ws, { name, avatar: cleanAvatar(msg.avatar), room: roomName, isOwner: isOwnerEff, isAdmin });
+      this.setAtt(ws, { name, avatar: a.isAgent ? '' : cleanAvatar(msg.avatar), room: roomName, isOwner: isOwnerEff, isAdmin });
       const me = this.att(ws);
       this.send(ws, {
         type: 'welcome',
@@ -629,7 +668,7 @@ export class ChatRoom {
         }
       }
       if (this.rateLimited(ws, room)) return;
-      const entry = await this.pushHistory(roomName, room, { type: 'msg', name: a.name || '访客', avatar: a.avatar || '', text, ...(isEnc ? { enc: true, iv: String(msg.iv).slice(0, 64) } : {}), time: now(), replyTo: cleanReplyTo(msg), mentions: cleanMentions(msg) }, null);
+      const entry = await this.pushHistory(roomName, room, { type: 'msg', name: a.name || '访客', avatar: a.avatar || '', text, ...(isEnc ? { enc: true, iv: String(msg.iv).slice(0, 64) } : {}), ...(a.isAgent ? { fromAgent: true } : {}), time: now(), replyTo: cleanReplyTo(msg), mentions: cleanMentions(msg) }, null);
       this.roomBroadcast(roomName, this.wireEntry(entry, false));
       // 普通网页链接抓预览卡片（视频链接前端已有播放器，跳过；加密消息不抓）
       const urlMatch = isEnc ? null : text.match(/https?:\/\/[^\s<]+/);
@@ -655,7 +694,7 @@ export class ChatRoom {
         return;
       }
       if (this.rateLimited(ws, room)) return;
-      const entry = await this.pushHistory(roomName, room, { type: msg.type, name: a.name || '访客', avatar: a.avatar || '', time: now(), replyTo: cleanReplyTo(msg), mentions: cleanMentions(msg) }, data);
+      const entry = await this.pushHistory(roomName, room, { type: msg.type, name: a.name || '访客', avatar: a.avatar || '', ...(a.isAgent ? { fromAgent: true } : {}), time: now(), replyTo: cleanReplyTo(msg), mentions: cleanMentions(msg) }, data);
       const wire = this.wireEntry(entry, false);
       wire.data = data; delete wire.lazy; // 刚发的附件直接带数据广播（与 Belmo 版一致）
       this.roomBroadcast(roomName, wire);
@@ -671,7 +710,7 @@ export class ChatRoom {
         return;
       }
       if (this.rateLimited(ws, room)) return;
-      const entry = await this.pushHistory(roomName, room, { type: 'file', name: a.name || '访客', avatar: a.avatar || '', fileName, time: now(), replyTo: cleanReplyTo(msg), mentions: cleanMentions(msg) }, data);
+      const entry = await this.pushHistory(roomName, room, { type: 'file', name: a.name || '访客', avatar: a.avatar || '', fileName, ...(a.isAgent ? { fromAgent: true } : {}), time: now(), replyTo: cleanReplyTo(msg), mentions: cleanMentions(msg) }, data);
       const wire = this.wireEntry(entry, false);
       wire.data = data; delete wire.lazy;
       this.roomBroadcast(roomName, wire);
@@ -687,7 +726,7 @@ export class ChatRoom {
       }
       if (this.rateLimited(ws, room)) return;
       const duration = Math.min(120, Math.max(1, Math.round(Number(msg.duration) || 1)));
-      const entry = await this.pushHistory(roomName, room, { type: 'voice', name: a.name || '访客', avatar: a.avatar || '', duration, time: now(), replyTo: cleanReplyTo(msg), mentions: cleanMentions(msg) }, data);
+      const entry = await this.pushHistory(roomName, room, { type: 'voice', name: a.name || '访客', avatar: a.avatar || '', duration, ...(a.isAgent ? { fromAgent: true } : {}), time: now(), replyTo: cleanReplyTo(msg), mentions: cleanMentions(msg) }, data);
       const wire = this.wireEntry(entry, false);
       wire.data = data; delete wire.lazy;
       this.roomBroadcast(roomName, wire);
@@ -714,7 +753,7 @@ export class ChatRoom {
       const options = (Array.isArray(msg.options) ? msg.options : []).map((o) => String(o || '').trim().slice(0, 50)).filter(Boolean).slice(0, 6);
       if (!question || options.length < 2) return;
       if (this.rateLimited(ws, room)) return;
-      const entry = await this.pushHistory(roomName, room, { type: 'poll', name: a.name || '访客', avatar: a.avatar || '', question, options, votes: {}, time: now() }, null);
+      const entry = await this.pushHistory(roomName, room, { type: 'poll', name: a.name || '访客', avatar: a.avatar || '', question, options, votes: {}, ...(a.isAgent ? { fromAgent: true } : {}), time: now() }, null);
       this.roomBroadcast(roomName, this.wireEntry(entry, false));
       return;
     }
@@ -936,7 +975,7 @@ export class ChatRoom {
       // 成员名单也只发给还在的人
       const list = remaining.map((s) => {
         const x = this.att(s);
-        return { id: x.uid, name: x.name, avatar: x.avatar || '', owner: !!x.isOwner, admin: !!x.isAdmin, canInvite: this.canInviteOf(room, x) };
+        return { id: x.uid, name: x.name, avatar: x.avatar || '', owner: !!x.isOwner, admin: !!x.isAdmin, canInvite: this.canInviteOf(room, x), agent: !!x.isAgent };
       });
       const mdata = JSON.stringify({ type: 'members', list, count: remaining.length });
       for (const s of remaining) { try { s.send(mdata); } catch {} }

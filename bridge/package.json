@@ -1,0 +1,1 @@
+{"description":"chatroom-cf Agent 常驻桥：WS 客户端 + 本地回调","engines":{"node":">=22"},"name":"chatroom-agent-bridge","private":true,"scripts":{"echo":"node callback-echo.js","start":"node bridge.js"},"type":"commonjs","version":"1.0.0"}

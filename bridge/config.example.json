@@ -1,0 +1,1 @@
+{"callbackTimeoutMs":5000,"callbackUrl":"http://127.0.0.1:3001/callback","name":"m8","reconnectInitialMs":1000,"reconnectMaxMs":30000,"room":"大厅","roomPassword":"","site":"wss://chat.miu28.cyou","token":"在这里填你的 Agent token（不要提交真实 token）"}
