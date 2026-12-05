@@ -36,6 +36,7 @@ function loadConfig() {
   cfg.roomPassword = cfg.roomPassword || '';
   cfg.reconnectInitialMs = Number(cfg.reconnectInitialMs) || 1000;
   cfg.reconnectMaxMs = Number(cfg.reconnectMaxMs) || 30000;
+  cfg.keepaliveMs = Number(cfg.keepaliveMs) || 60000; // 应用层心跳：服务端对未知类型静默忽略，只起保活作用
   return cfg;
 }
 
@@ -47,7 +48,21 @@ let joined = false;
 let authed = false;
 let backoffMs = cfg.reconnectInitialMs;
 let reconnectTimer = null;
+let keepaliveTimer = null;
 let shuttingDown = false;
+
+// 服务端/出口代理约 270 秒掐闲置 WS（2026-12-05 实测每 ~272 秒断一次，
+// 每次重连都在房间刷一条“进入了聊天室”）；60 秒发一帧保活，服务端静默忽略。
+function startKeepalive() {
+  stopKeepalive();
+  keepaliveTimer = setInterval(() => {
+    if (!send({ type: 'ping' })) stopKeepalive();
+  }, cfg.keepaliveMs);
+  if (keepaliveTimer.unref) keepaliveTimer.unref();
+}
+function stopKeepalive() {
+  if (keepaliveTimer) { clearInterval(keepaliveTimer); keepaliveTimer = null; }
+}
 
 function sleep(ms) { return new Promise((r) => setTimeout(r, ms)); }
 
@@ -140,6 +155,7 @@ function connect() {
     if (m.type === 'welcome') {
       joined = true;
       log('已进房 ' + m.room + '，当前 ' + m.count + ' 人，历史 ' + (m.history || []).length + ' 条');
+      startKeepalive();
       return;
     }
     if (m.type === 'error') {
@@ -163,12 +179,14 @@ function connect() {
   ws.onerror = () => { /* 由 onclose 统一处理重连 */ };
   ws.onclose = () => {
     log('WS 已断开');
+    stopKeepalive();
     if (!shuttingDown) scheduleReconnect();
   };
 }
 
 function shutdown() {
   shuttingDown = true;
+  stopKeepalive();
   if (reconnectTimer) clearTimeout(reconnectTimer);
   try { if (ws) ws.close(); } catch {}
   log('已退出');
