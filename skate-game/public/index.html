@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>滑板公园 · Skate Park</title>
+<style>
+*{margin:0;box-sizing:border-box}body{overflow:hidden;background:#87ceeb;font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
+#hud{position:fixed;top:12px;left:12px;z-index:5;color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.45);pointer-events:none}
+#hud h1{font-size:26px;letter-spacing:1px}#hud p{font-size:14px;opacity:.95;margin-top:2px}
+#score{position:fixed;top:12px;right:12px;z-index:5;background:rgba(10,20,40,.55);color:#fff;border-radius:14px;padding:10px 16px;font-size:17px;line-height:1.5;text-align:right;backdrop-filter:blur(6px)}
+#msg{position:fixed;left:50%;top:18%;transform:translateX(-50%);z-index:6;color:#ffe45e;font-size:34px;font-weight:800;text-shadow:0 3px 12px rgba(0,0,0,.5);opacity:0;transition:opacity .25s;pointer-events:none;white-space:nowrap}
+#pad{position:fixed;bottom:16px;left:0;right:0;z-index:5;display:none;justify-content:space-between;padding:0 18px}
+#pad button{width:62px;height:62px;border-radius:50%;border:0;background:rgba(255,255,255,.35);color:#123;font-size:24px;font-weight:700}
+#pad .grp{display:flex;gap:10px}
+@media(pointer:coarse){#pad{display:flex}#hud p{display:none}}
+</style></head><body>
+<div id="hud"><h1>🛹 滑板公园</h1><p>WASD / 方向键滑行 · 空格跳跃（Ollie）· Shift 加速 · 收集全部金币</p></div>
+<div id="score">金币 <b id="coins">0/20</b><br>得分 <b id="pts">0</b> · <span id="time">0:00</span></div>
+<div id="msg"></div>
+<div id="pad"><div class="grp"><button data-k="left">◀</button><button data-k="right">▶</button></div>
+<div class="grp"><button data-k="jump">⤒</button><button data-k="up">▲</button><button data-k="down">▼</button></div></div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x87ceeb);scene.fog=new THREE.Fog(0x87ceeb,60,140);
+const camera=new THREE.PerspectiveCamera(58,innerWidth/innerHeight,.1,300);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);
+renderer.shadowMap.enabled=true;document.body.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xffffff,0x4a7c59,.95));
+const sun=new THREE.DirectionalLight(0xffffff,1.6);sun.position.set(30,45,20);sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-55;sun.shadow.camera.right=55;sun.shadow.camera.top=55;sun.shadow.camera.bottom=-55;scene.add(sun);
+const M=(c,r=.85)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
+function box(w,h,d,c,x,y,z,ry=0){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),M(c));m.position.set(x,y,z);m.rotation.y=ry;m.castShadow=m.receiveShadow=true;scene.add(m);return m}
+// 地面与滑板场
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(240,240),M(0x58a05c,1));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+box(76,.3,56,0xb8bec9,0,.15,0);                       // 水泥场
+box(76,.5,1,0xffcf3f,0,.4,-28);box(76,.5,1,0xffcf3f,0,.4,28);
+box(1,.5,56,0xffcf3f,-38,.4,0);box(1,.5,56,0xffcf3f,38,.4,0);
+// 斜坡 / 台子 / 栏杆（碰撞按 AABB 简化，坡面给跳跃加分）
+const obstacles=[];
+function ramp(x,z,ry,c=0x3f7fbf){const g=new THREE.Group();
+ const shape=new THREE.Shape();shape.moveTo(-3,0);shape.lineTo(3,0);shape.lineTo(3,2.2);shape.closePath();
+ const geo=new THREE.ExtrudeGeometry(shape,{depth:6,bevelEnabled:false});
+ const m=new THREE.Mesh(geo,M(c));m.position.z=-3;m.castShadow=m.receiveShadow=true;g.add(m);
+ g.position.set(x,.3,z);g.rotation.y=ry;scene.add(g);obstacles.push({x,z,r:3.4,ramp:true});}
+ramp(-18,-12,0);ramp(18,12,Math.PI,0xe05a4e);ramp(0,-18,Math.PI/2,0x7b5ea7);ramp(-24,16,-Math.PI/2,0x2a9d8f);
+box(10,1.2,3,0xe8e3d8,-8,.9,8);obstacles.push({x:-8,z:8,r:4});
+box(3,1.2,10,0xe8e3d8,12,.9,-6);obstacles.push({x:12,z:-6,r:4});
+box(14,.18,.18,0x333a45,8,1.1,16);box(.18,1,.18,0x333a45,1.5,.8,16);box(.18,1,.18,0x333a45,14.5,.8,16);obstacles.push({x:8,z:16,r:5,rail:true});
+box(14,.18,.18,0x333a45,-14,1.1,-2);box(.18,1,.18,0x333a45,-20.5,.8,-2);box(.18,1,.18,0x333a45,-7.5,.8,-2);obstacles.push({x:-14,z:-2,r:5,rail:true});
+// 树和楼（背景）
+for(let i=0;i<26;i++){const a=i/26*Math.PI*2,r=58+Math.random()*22,x=Math.cos(a)*r,z=Math.sin(a)*r;
+ const t=new THREE.Mesh(new THREE.CylinderGeometry(.35,.45,3),M(0x7a5230));t.position.set(x,1.5,z);t.castShadow=true;scene.add(t);
+ const s=new THREE.Mesh(new THREE.SphereGeometry(2.2+Math.random(),10,8),M(0x2e7d46,1));s.position.set(x,4.6,z);s.castShadow=true;scene.add(s);}
+for(let i=0;i<10;i++){const x=-90+i*20+(i%3)*4;box(12,14+(i%4)*6,12,[0xd9e2ec,0xf2d5c4,0xcfe3d0][i%3],x,8,-78);}
+// 金币
+const coins=[];const coinGeo=new THREE.CylinderGeometry(.65,.65,.16,24);
+const coinMat=new THREE.MeshStandardMaterial({color:0xffc61a,metalness:.75,roughness:.25,emissive:0x664d00});
+const spots=[[-18,-12],[18,12],[0,-18],[-24,16],[-8,8],[12,-6],[8,16],[-14,-2],[0,0],[26,-16],[-30,-20],[30,20],[-32,4],[24,2],[4,-10],[-4,22],[16,-22],[-16,24],[34,-4],[-34,-8]];
+for(const [x,z] of spots){const c=new THREE.Mesh(coinGeo,coinMat);c.rotation.x=Math.PI/2;c.position.set(x,1.5,z);c.castShadow=true;scene.add(c);coins.push(c);}
+// 滑手
+const skater=new THREE.Group();
+const board=box(0,0,0,0,0,-99,0);board.visible=false;
+const deck=new THREE.Mesh(new THREE.BoxGeometry(.55,.09,1.7),M(0xe63946,.5));deck.position.y=.22;deck.castShadow=true;skater.add(deck);
+for(const dz of[-.55,.55])for(const dx of[-.22,.22]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.13,.13,.1,14),M(0xf5f5f5,.4));w.rotation.z=Math.PI/2;w.position.set(dx,.13,dz);skater.add(w);}
+const legL=new THREE.Mesh(new THREE.CylinderGeometry(.14,.16,.85),M(0x2456a6));legL.position.set(-.16,.72,.28);skater.add(legL);
+const legR=legL.clone();legR.position.z=-.28;legR.position.x=.16;skater.add(legR);
+const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.34,.62,4,12),M(0xffcf3f,.7));torso.position.y=1.62;torso.castShadow=true;skater.add(torso);
+const armL=new THREE.Mesh(new THREE.CylinderGeometry(.1,.11,.85),M(0xffcf3f));armL.position.set(-.52,1.62,0);armL.rotation.z=.7;skater.add(armL);
+const armR=armL.clone();armR.position.x=.52;armR.rotation.z=-.7;skater.add(armR);
+const head=new THREE.Mesh(new THREE.SphereGeometry(.33,18,14),M(0xf2c49b,.6));head.position.y=2.42;head.castShadow=true;skater.add(head);
+const cap=new THREE.Mesh(new THREE.SphereGeometry(.36,18,10,0,Math.PI*2,0,Math.PI/2),M(0xe63946,.6));cap.position.y=2.5;skater.add(cap);
+skater.position.set(0,.3,10);scene.add(skater);
+// 输入与状态
+const keys={};addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='Space')e.preventDefault()});
+addEventListener('keyup',e=>keys[e.code]=false);
+const touch={};document.querySelectorAll('#pad button').forEach(b=>{
+ const k=b.dataset.k;const on=e=>{e.preventDefault();touch[k]=true},off=e=>{e.preventDefault();touch[k]=false};
+ b.addEventListener('touchstart',on);b.addEventListener('touchend',off);b.addEventListener('mousedown',on);b.addEventListener('mouseup',off);});
+let heading=Math.PI,speed=0,vy=0,y=.3,got=0,pts=0,t0=Date.now(),done=false,airTrick=false;
+const $=id=>document.getElementById(id);
+function toast(t){$('msg').textContent=t;$('msg').style.opacity=1;setTimeout(()=>$('msg').style.opacity=0,1300)}
+toast('收集 20 枚金币！');
+const clock=new THREE.Clock();
+function tick(){requestAnimationFrame(tick);const dt=Math.min(clock.getDelta(),.05),now=performance.now()/1000;
+ const left=keys.KeyA||keys.ArrowLeft||touch.left,right=keys.KeyD||keys.ArrowRight||touch.right;
+ const up=keys.KeyW||keys.ArrowUp||touch.up,down=keys.KeyS||keys.ArrowDown||touch.down;
+ const boost=(keys.ShiftLeft||keys.ShiftRight)?1.7:1;
+ if(left)heading+=2.4*dt*(speed<0?-1:1);if(right)heading-=2.4*dt*(speed<0?-1:1);
+ if(up)speed=Math.min(speed+16*dt,15*boost);else if(down)speed=Math.max(speed-18*dt,-6);
+ else speed*=Math.pow(.35,dt);if(Math.abs(speed)<.05&&!up&&!down)speed=0;
+ const onGround=y<=.31;
+ if((keys.Space||touch.jump)&&onGround){vy=8.2;y=.32;airTrick=false;
+   for(const o of obstacles){const d=Math.hypot(skater.position.x-o.x,skater.position.z-o.z);
+     if(d<o.r+1.6&&(o.ramp||o.rail)){airTrick=true;pts+=o.rail?80:50;toast(o.rail?'栏杆滑行 +80！':'斜坡腾空 +50！');}}}
+ if(!onGround||vy>0){vy-=22*dt;y+=vy*dt;if(y<=.3){y=.3;vy=0;if(airTrick){pts+=20;$('pts').textContent=pts;}}}
+ skater.position.x+=Math.sin(heading)*speed*dt;skater.position.z+=Math.cos(heading)*speed*dt;
+ skater.position.x=THREE.MathUtils.clamp(skater.position.x,-36.5,36.5);
+ skater.position.z=THREE.MathUtils.clamp(skater.position.z,-26.5,26.5);
+ skater.position.y=y;skater.rotation.y=heading;
+ skater.rotation.x=onGround?0:-.18;armL.rotation.z=.7+Math.sin(now*3)*.12;armR.rotation.z=-.7-Math.sin(now*3)*.12;
+ for(const c of coins){if(!c.visible)continue;c.rotation.z+=3*dt;c.position.y=1.5+Math.sin(now*2.4+c.position.x)*.18;
+   if(Math.hypot(skater.position.x-c.position.x,skater.position.z-c.position.z)<1.5&&y<2.6){
+     c.visible=false;got++;pts+=100;$('coins').textContent=got+'/20';$('pts').textContent=pts;
+     if(got===20&&!done){done=true;const s=Math.floor((Date.now()-t0)/1000);
+       toast('🏆 全部收集！用时 '+Math.floor(s/60)+':'+String(s%60).padStart(2,'0')+' · 得分 '+pts);}
+     else if(got%5===0)toast('已收集 '+got+' 枚！');}}
+ if(!done){const s=Math.floor((Date.now()-t0)/1000);$('time').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');}
+ const cam=new THREE.Vector3(skater.position.x-Math.sin(heading)*13,8.5,skater.position.z-Math.cos(heading)*13);
+ camera.position.lerp(cam,1-Math.pow(.001,dt));camera.lookAt(skater.position.x,1.6,skater.position.z);
+ renderer.render(scene,camera);}
+tick();
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+</script></body></html>
