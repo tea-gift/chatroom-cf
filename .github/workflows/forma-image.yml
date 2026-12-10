@@ -20,7 +20,9 @@ jobs:
           repository: wrong-nebula/forma
           ref: 00e82449f6bc806a746f0d839e329c84250fed1c
       - name: Build image
-        run: docker build -t ghcr.io/tea-gift/forma-server:latest -t ghcr.io/tea-gift/forma-server:00e8244 .
+        run: |
+          docker build -t ghcr.io/tea-gift/forma-server:latest -t ghcr.io/tea-gift/forma-server:00e8244 . > /tmp/build.log 2>&1 || { tail -c 3000 /tmp/build.log | while IFS= read -r l; do echo "::error::$l"; done; exit 1; }
+          tail -5 /tmp/build.log
       - name: Push to GHCR
         run: |
           echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
