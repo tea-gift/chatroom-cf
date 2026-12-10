@@ -18,7 +18,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: wrong-nebula/forma
-          ref: 00e8244
+          ref: 00e82449f6bc806a746f0d839e329c84250fed1c
       - name: Build image
         run: docker build -t ghcr.io/tea-gift/forma-server:latest -t ghcr.io/tea-gift/forma-server:00e8244 .
       - name: Push to GHCR
