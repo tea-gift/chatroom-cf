@@ -23,6 +23,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          sed -i 's/ -C target-feature=+crt-static//' Dockerfile
           if ! docker build -t ghcr.io/tea-gift/forma-server:latest -t ghcr.io/tea-gift/forma-server:00e8244 . > /tmp/build.log 2>&1; then
             gh release create forma-image --repo ${{ github.repository }} --title "forma-server image" --notes "build log" || true
             gh release upload forma-image /tmp/build.log --repo ${{ github.repository }} --clobber || true
