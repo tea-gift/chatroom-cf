@@ -1,0 +1,35 @@
+name: forma-image
+
+on:
+  push:
+    branches: [forma-deploy]
+    paths: [".github/workflows/forma-image.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  packages: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout upstream forma (now Sculta)
+        uses: actions/checkout@v4
+        with:
+          repository: wrong-nebula/forma
+          ref: 00e8244
+      - name: Build image
+        run: docker build -t ghcr.io/tea-gift/forma-server:latest -t ghcr.io/tea-gift/forma-server:00e8244 .
+      - name: Push to GHCR
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
+          docker push ghcr.io/tea-gift/forma-server:latest
+          docker push ghcr.io/tea-gift/forma-server:00e8244
+      - name: Save image tar to release (fallback pull path)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          docker save ghcr.io/tea-gift/forma-server:latest | gzip > forma-server-image.tar.gz
+          gh release create forma-image --repo ${{ github.repository }} --title "forma-server image" --notes "Built by Actions from wrong-nebula/forma@00e8244" || true
+          gh release upload forma-image forma-server-image.tar.gz --repo ${{ github.repository }} --clobber
