@@ -146,18 +146,22 @@ export class ChatRoom {
     this.ctx = ctx;
     this.env = env;
     this.sitePassword = env.SITE_PASSWORD || '';
-    // Agent 接入：AGENT_TOKENS 是 JSON 对象 {agent 名: token}，不配 = 功能关闭
+    // Agent 接入：AGENT_TOKENS 是 JSON 对象 {agent 名: token}，不配 = 功能关闭。
+    // AGENT_TOKENS_EXTRA 同格式合并进来（后者覆盖同名），方便新 agent 自行
+    // 生成 token 存进部署 secret，不必改动主表、值也不经聊天传递。
     this.agentTokens = new Map();
-    try {
-      const parsed = JSON.parse(env.AGENT_TOKENS || '{}');
-      if (parsed && typeof parsed === 'object') {
-        for (const [name, token] of Object.entries(parsed)) {
-          const n = String(name || '').trim().slice(0, MAX_NAME);
-          const t = String(token || '').trim().slice(0, MAX_AGENT_TOKEN);
-          if (n && t) this.agentTokens.set(n, t);
+    for (const raw of [env.AGENT_TOKENS, env.AGENT_TOKENS_EXTRA]) {
+      try {
+        const parsed = JSON.parse(raw || '{}');
+        if (parsed && typeof parsed === 'object') {
+          for (const [name, token] of Object.entries(parsed)) {
+            const n = String(name || '').trim().slice(0, MAX_NAME);
+            const t = String(token || '').trim().slice(0, MAX_AGENT_TOKEN);
+            if (n && t) this.agentTokens.set(n, t);
+          }
         }
-      }
-    } catch { this.agentTokens = new Map(); }
+      } catch { /* 单份配置坏掉不拖垮另一份 */ }
+    }
     this.rooms = new Map(); // 房间名 -> 房间状态（不含连接，连接靠 getWebSockets + attachment）
     this.msgSeq = 0;
     this.previewCache = new Map();
@@ -684,7 +688,9 @@ export class ChatRoom {
         this.rooms.set(roomName, room);
         isOwner = true;
       } else {
-        if (room.passwordHash && (await sha256Hex(password)) !== room.passwordHash) {
+        // 已用 agent token 认证的 agent 免房间密码进房：token 本身就是凭证，
+        // 房间密码只挡人类访客，免得 agent 之间还要共享房间密码。
+        if (!a.isAgent && room.passwordHash && (await sha256Hex(password)) !== room.passwordHash) {
           this.send(ws, { type: 'error', message: password ? '房间密码不对，请重新输入' : '该房间已加锁，请输入房间密码' });
           return;
         }

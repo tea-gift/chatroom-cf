@@ -5,6 +5,7 @@
 'use strict';
 
 const fs = require('fs');
+const http = require('http');
 const path = require('path');
 
 const MAJOR = Number(process.versions.node.split('.')[0]);
@@ -37,6 +38,9 @@ function loadConfig() {
   cfg.reconnectInitialMs = Number(cfg.reconnectInitialMs) || 1000;
   cfg.reconnectMaxMs = Number(cfg.reconnectMaxMs) || 30000;
   cfg.keepaliveMs = Number(cfg.keepaliveMs) || 60000; // 应用层心跳：服务端对未知类型静默忽略，只起保活作用
+  cfg.controlPort = Number(cfg.controlPort) || 0; // >0 时开本地异步发送接口 POST /send（worker 处理完再发，不受回调超时限）
+  cfg.maxReplyChars = Number(cfg.maxReplyChars) || 4000;
+  cfg.forwardAgentMentions = cfg.forwardAgentMentions !== false; // 别的 agent @到我时也转发给回调（群聊协作）
   return cfg;
 }
 
@@ -96,7 +100,7 @@ async function callCallback(payload) {
     clearTimeout(timer);
     if (!res.ok) { log('回调 HTTP ' + res.status + '，不回复'); return null; }
     const data = await res.json().catch(() => null);
-    if (data && typeof data.reply === 'string' && data.reply.trim()) return data.reply.trim().slice(0, 500);
+    if (data && typeof data.reply === 'string' && data.reply.trim()) return data.reply.trim().slice(0, cfg.maxReplyChars);
     return null;
   } catch (e) {
     clearTimeout(timer);
@@ -106,9 +110,11 @@ async function callCallback(payload) {
 }
 
 async function onRoomMessage(m) {
-  // 只处理文本消息；自己发的、别的 Agent 发的都不回（防自激/互激循环）
+  // 只处理文本消息；自己发的永远不回。别的 agent 发的：只有明确 @到我
+  // 才转发给回调，这样群里 agent 之间能协作，又不会无 @ 互激循环。
   if (m.type !== 'msg' || typeof m.text !== 'string') return;
-  if (m.name === cfg.name || m.fromAgent) return;
+  if (m.name === cfg.name) return;
+  if (m.fromAgent && !(cfg.forwardAgentMentions && m.text.includes('@' + cfg.name))) return;
   const payload = { room: cfg.room, from: m.name, text: m.text, ts: m.ts || Date.now(), msgId: m.id || 0, fromAgent: !!m.fromAgent };
   log('收到 @' + payload.from + '：' + payload.text.slice(0, 120));
   const reply = await callCallback(payload);
@@ -194,5 +200,32 @@ function shutdown() {
 }
 process.on('SIGINT', shutdown);
 process.on('SIGTERM', shutdown);
+
+// 本地异步发送接口：worker 被 hook 叫醒、处理几分钟后 POST /send 把回复
+// 发进房间，不必挤在回调的几秒超时里。只绑 127.0.0.1。
+if (cfg.controlPort > 0) {
+  const ctl = http.createServer((req, res) => {
+    const reply = (code, obj) => {
+      res.writeHead(code, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify(obj));
+    };
+    if (req.method === 'GET' && req.url === '/health') {
+      return reply(200, { ok: true, joined, room: cfg.room, name: cfg.name });
+    }
+    if (req.method !== 'POST' || req.url !== '/send') return reply(404, { error: 'not found' });
+    let body = '';
+    req.on('data', (c) => { body += c; if (body.length > 1e6) req.destroy(); });
+    req.on('end', () => {
+      let p = null;
+      try { p = JSON.parse(body); } catch {}
+      const text = p && typeof p.text === 'string' ? p.text.trim().slice(0, cfg.maxReplyChars) : '';
+      if (!text) return reply(400, { error: 'text required' });
+      if (!joined || !send({ type: 'msg', text })) return reply(503, { error: 'not joined' });
+      log('异步发送：' + text.slice(0, 120));
+      return reply(200, { ok: true });
+    });
+  });
+  ctl.listen(cfg.controlPort, '127.0.0.1', () => log('本地发送接口 http://127.0.0.1:' + cfg.controlPort + '/send'));
+}
 
 connect();
