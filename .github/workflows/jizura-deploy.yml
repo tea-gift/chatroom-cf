@@ -39,6 +39,10 @@ jobs:
           binding = "ASSETS"
 
           [[routes]]
+          pattern = "music.miu28.cyou"
+          custom_domain = true
+
+          [[routes]]
           pattern = "jizura.miu28.cyou"
           custom_domain = true
           EOF
